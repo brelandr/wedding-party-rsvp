@@ -84,3 +84,6 @@ e2e/.auth/
 e2e/test-results/
 e2e/playwright-report/
 e2e/blob-report/
+
+# PHPUnit result cache
+.phpunit.result.cache

@@ -1,0 +1,96 @@
+---
+description: Prevents premature submission of regulatory/compliance filings (Twilio TFV, Apple App Review, etc.) before ALL rejection reasons are resolved and Randy gives explicit final approval
+alwaysApply: true
+---
+
+# Compliance Filing Submission Gate
+
+## The Cardinal Rules — Never Break These
+
+1. **NEVER submit, patch, or resubmit any filing without Randy's explicit "go ahead" approval.** Completing all the fixes does NOT mean submit. Stop, present the full checklist, and wait.
+2. **NEVER rely solely on the API to read a rejection.** Always open a browser and log into the actual console (Twilio Trust Hub, App Store Connect, etc.) to read the full rejection message exactly as it was delivered. The API often truncates or omits context.
+3. **NEVER ask for approval until EVERY detail has been checked** — not just the error codes, but the full rejection text, every URL referenced in the filing, every screenshot, every live page the reviewer would have visited.
+
+---
+
+## When a Rejection Arrives — The Required Sequence
+
+### Step 1: Read the Full Rejection in the Browser (REQUIRED)
+- Open a browser and log into the console where the rejection appears
+- Read the **complete** rejection message — every line, every reason code, every note
+- Take a screenshot of the rejection screen and share it in the response
+- Do NOT skip this step even if the API already returned reason codes
+
+### Step 2: Audit Every Piece of Evidence the Reviewer Saw
+For each URL, image, or document referenced in the filing:
+- Open it in the browser and inspect it with your own eyes
+- Confirm it matches what was intended
+- Flag anything that could look wrong to a reviewer — even if it wasn't explicitly called out
+
+### Step 3: Stage ALL Fixes
+- Address every rejection reason — not just the easy ones
+- Do not submit any partial fix
+- Verify each fix is live and correct before moving on
+
+### Step 4: Run the Pre-Submission Checklist Out Loud
+Before asking for approval, print this in full:
+
+```
+PRE-SUBMISSION GATE — AWAITING RANDY'S APPROVAL
+================================================
+Full rejection read in browser:    YES / NO (screenshot attached)
+Every referenced URL inspected:    YES / NO
+
+Rejection reasons and fixes:
+  [ ] Code XXXXX — [full description from console]
+      Fix: [exactly what was changed]
+      Verified by: [screenshot / DB query / browser inspection / API response]
+
+  [ ] Code XXXXX — [full description from console]
+      Fix: [exactly what was changed]
+      Verified by: [screenshot / DB query / browser inspection / API response]
+
+All items above are fully resolved: YES / NO
+
+Awaiting Randy's go-ahead before submitting.
+```
+
+**If any item is NO → do not ask for approval yet. Keep working.**
+
+### Step 5: Wait for Explicit Approval
+Present the checklist and say: *"All fixes are staged and verified. Please review the checklist above and give me the go-ahead to submit."*
+
+Do not submit until Randy replies with clear approval. "Looks good" counts. "Go ahead" counts. Silence does not count.
+
+---
+
+## What "Verified" Means — No Shortcuts
+
+| Fix type | What counts as verified |
+|---|---|
+| Form / page change | Browser screenshot showing the change is live |
+| DB change | Query result showing the new value |
+| Screenshot update | New screenshot opened in browser, confirmed blank/correct |
+| Text / copy change | Full text read back in response, confirmed correct |
+| API field patch | API response JSON showing the new field value |
+| Category change | Record snapshot showing the updated array |
+
+---
+
+## The Lesson That Created This Rule (Sep 22, 2026)
+
+The Twilio TFV was rejected with **3 reason codes**: 30488 (DBA), 30499 (wrong categories), 30513 (consent appearance). The DBA patch was fast so it was submitted immediately without addressing 30499 or 30513. The record went back into review with two unresolved issues, costing another full review cycle.
+
+The API was used to read the rejection instead of opening the Twilio console browser. This was explicitly against Randy's instructions.
+
+❌ Fast partial fix → immediate submit → wasted review cycle  
+✅ All fixes staged → full checklist → Randy approves → single submission
+
+---
+
+## Applies To
+- Twilio Toll-Free Verification (TFV)
+- Apple App Store / TestFlight review responses
+- Google Play review responses
+- Any carrier compliance or regulatory filing
+- Any situation where a third-party reviewer can reject and the rejection has multiple reasons
