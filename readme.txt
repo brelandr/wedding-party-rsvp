@@ -4,7 +4,7 @@ Tags: wedding, rsvp, guest list, wedding rsvp, meal choices
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 8.5.8
+Stable tag: 8.5.9
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -231,15 +231,23 @@ This plugin bundles **FPDF** (version 1.86, © Olivier Plathey) under `includes/
 
 == Upgrade Notice ==
 
+= 8.5.9 =
+Documentation: credits security researcher kta1kri for the responsible disclosure fixed in 8.5.8. No code changes. If you have not updated to 8.5.8 yet, update now for the invite-token security fix.
+
 = 8.5.8 =
 Security release: household RSVP data and companion guest sessions now require the personal invite code from invitation links. Update promptly. Share full personal RSVP links with guests, not Party ID alone.
 
 == Changelog ==
+= 8.5.9 =
+
+* **Thanks:** Credit and thanks to **kta1kri**, an independent security researcher focused on coordinated vulnerability disclosure and security audits, for responsibly reporting the Party ID access issue fixed in 8.5.8.
+
 = 8.5.8 =
 
 * **Security:** Household RSVP details and companion guest sessions require the personal invite code (`wgrsvp_t` / `inviteToken`). A bare Party ID no longer loads guest PII or mints a session token.
 * **Security:** Public party-preview REST confirms guest count only when the invite token is valid (no first-name leak). Guest Bearer tokens expire in seven days by default (filterable).
 * Companion: Guest sign-in accepts Party ID plus invite code (or a pasted personal RSVP link).
+* **Thanks:** Reported via coordinated disclosure by **kta1kri**.
 
 = 8.5.7 =
 
