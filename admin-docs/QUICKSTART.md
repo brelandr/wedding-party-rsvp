@@ -22,3 +22,4 @@
 - [Gutenberg Blocks](BLOCKS.md)
 - [Shortcodes Reference](SHORTCODES.md)
 - Gift registry help on this Help page (below the documentation cards)
+- How-to videos: [Wedding RSVP on YouTube](https://www.youtube.com/@Wedding-RSVP)

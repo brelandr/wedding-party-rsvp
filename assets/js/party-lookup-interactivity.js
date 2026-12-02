@@ -49,6 +49,22 @@ const { state, actions } = store( STORE_NS, {
 				const url  = new URL( base, window.location.origin );
 				url.searchParams.set( 'party_id', partyId );
 
+				let invite = '';
+				try {
+					invite = new URLSearchParams( window.location.search ).get( 'wgrsvp_t' ) || '';
+				} catch ( e ) {
+					invite = '';
+				}
+				if ( ! invite ) {
+					const inviteInput = document.querySelector( 'input[name="wgrsvp_t"]' );
+					if ( inviteInput && inviteInput.value ) {
+						invite = String( inviteInput.value ).trim();
+					}
+				}
+				if ( invite ) {
+					url.searchParams.set( 'wgrsvp_t', invite );
+				}
+
 				const res  = await fetch( url.toString(), { credentials: 'same-origin' } );
 				const data = await res.json();
 
@@ -60,15 +76,16 @@ const { state, actions } = store( STORE_NS, {
 
 				const found = data && data.found;
 				const count = data && data.guest_count ? parseInt( data.guest_count, 10 ) : 0;
-				const names = data && Array.isArray( data.preview_names ) ? data.preview_names.join( ', ' ) : '';
 
 				if ( found ) {
 					let msg = ctx.i18n?.foundSummary || '';
-					msg     = msg.replace( '%1$d', String( count ) ).replace( '%2$s', names );
+					msg     = msg.replace( '%1$d', String( count ) );
 					state.hint        = msg;
 					state.hintVisible = true;
 				} else {
-					state.hint        = ctx.i18n?.notFound || '';
+					state.hint        = invite
+						? ( ctx.i18n?.notFound || '' )
+						: ( ctx.i18n?.inviteRequired || ctx.i18n?.notFound || '' );
 					state.hintVisible = true;
 				}
 			} catch ( e ) {

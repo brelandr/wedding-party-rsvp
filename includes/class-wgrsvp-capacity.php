@@ -253,7 +253,7 @@ class WGRSVP_Capacity {
 		$table        = $wpdb->prefix . 'wedding_rsvps';
 		$placeholders = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
 		$args         = array_merge( array( $table ), $ids );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- IN list is integer placeholders only.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- IN list built from %d placeholders only; IDs are integers.
 		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT id, guest_name, rsvp_status FROM %i WHERE id IN ({$placeholders})", $args ) );
 		$out  = array();
 		if ( ! is_array( $rows ) ) {

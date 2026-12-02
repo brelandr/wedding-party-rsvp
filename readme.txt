@@ -2,13 +2,13 @@
 Contributors: brelandr
 Tags: wedding, rsvp, guest list, wedding rsvp, meal choices
 Requires at least: 6.2
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 8.5.6
+Stable tag: 8.5.8
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
-RSVP guest list for WordPress: Party ID sign-in, meals, guest hub, CSV export, event capacity with a waitlist, and dashboard filters.
+RSVP guest list for WordPress: personal invite links, meals, guest hub, CSV export, event capacity with a waitlist, and dashboard filters.
 
 == Description ==
 
@@ -27,7 +27,7 @@ Stop chasing replies across group chats and reconciling spreadsheets the week be
 
 **Wedding Guest Bingo (included with Pro):** People who purchase Wedding Party RSVP Pro also receive Wedding Guest Bingo. It prints a QR code for each household. Guests scan it with their phone camera and tick a 5×5 card of other guests in the browser. It is a separate WordPress plugin, not a screen in the App Store or Google Play apps.
 
-Guests sign in with a **Party ID** so households RSVP together. Collect adult entrée choices and dietary notes, set an **event capacity** so extra yes replies go on a waitlist, and **export** the guest list when catering or your venue needs numbers.
+Guests open a **personal invitation link** (Party ID plus secure invite code) so households RSVP together. Collect adult entrée choices and dietary notes, set an **event capacity** so extra yes replies go on a waitlist, and **export** the guest list when catering or your venue needs numbers.
 
 **Gift registry links:** Under **Wedding RSVP → Settings → Frontend Display**, add registry URLs (Amazon, Zola, etc.). Guests see them on the public RSVP page after entering their Party ID.
 
@@ -44,12 +44,12 @@ The same blueprint ships in the plugin package as `blueprint.json` (repository r
 
 [Preview Wedding Party RSVP Pro on InstaWP](https://app.instawp.io/launch?s=wedding-rsvp-pro-demo&d=v2)
 
-For a short visual overview of setup and the admin dashboard, see the walkthrough on the [plugin information page](https://landtechwebdesigns.com/wedding-party-rsvp-wordpress-plugin/).
+For a short visual overview of setup and the admin dashboard, see the walkthrough on the [plugin information page](https://landtechwebdesigns.com/wedding-party-rsvp-wordpress-plugin/) or the [Wedding RSVP YouTube channel](https://www.youtube.com/@Wedding-RSVP) (how-to videos for install, guest list, and day-to-day use).
 
 == Screenshots ==
 
-1. Public RSVP: guests enter their Party ID to open the form (works with any WordPress theme).
-2. Public RSVP: meal choices and dietary options after signing in with Party ID.
+1. Public RSVP: guests open their personal invitation link to load the form (works with any WordPress theme).
+2. Public RSVP: meal choices and dietary options after opening a personal invite link.
 3. Admin dashboard with guest statistics and quick filters.
 4. General settings: RSVP page URL, welcome title, and deadline.
 5. Free plugin: Email and SMS screens link to Pro for batch invites (Pro adds sending from WordPress).
@@ -139,14 +139,20 @@ No. **Wedding RSVP Companion** for iOS and Android works with this free plugin. 
 = Is there a Pro version? =
 Yes. [Wedding Party RSVP Pro](https://landtechwebdesigns.com/wedding-party-rsvp-wordpress-plugin/) adds child guests, full menu courses (appetizers, hors d'oeuvres, desserts), customizable menu labels, seating notes, batch email and SMS, deeper styling, guest photo galleries via Wedding RSVP Companion, Wedding Guest Bingo (a phone QR card included with the Pro purchase), a registry setup wizard, an on-site wish list guests can reserve, Stripe cash fund tiers, and gift CSV import. The free plugin covers unlimited guests, adult entrées, dietary options, CSV import/export, guest hub summaries, gift registry links (with optional Amazon Associates / Skimlinks), and the public RSVP form. Open **Wedding RSVP → Help** in wp-admin for free guides plus plain-English Pro gift feature notes.
 
+= Where can I watch setup videos? =
+On the [Wedding RSVP YouTube channel](https://www.youtube.com/@Wedding-RSVP) — install, configure your event, guest list, seating, and more.
+
 = Do guests need a WordPress account to RSVP? =
-No. Guests use a Party ID (invite code) you assign—no user registration required.
+No. Guests open the **personal RSVP link** from their invitation email or text (Party ID plus a secure invite code in the URL). A Party ID alone does not load household details. No WordPress account is required.
+
+= Why can’t guests RSVP with only a Party ID? =
+Party IDs are short household codes that can appear in emails or print pieces. From 8.5.8 onward, loading or updating a household requires the signed invite token (`wgrsvp_t`) that invitation links already include. Share the full personal link (or Party ID + invite code) with each household—not the Party ID alone.
 
 = Does this work with the block editor? =
 Yes. Add a Shortcode block (or the classic block) and paste `[wedding_rsvp_form]`. A block pattern is also available in the editor when the plugin is active.
 
 = What PHP and WordPress versions do I need? =
-Requires **WordPress 6.2** or later, **PHP 7.4** or later (aligned with WordPress 7 dropping PHP 7.2–7.3), and the plugin readme lists **Tested up to WordPress 7.1**. Use **PHP 8.x** on your host where possible—WordPress recommends current PHP releases for performance and security.
+Requires **WordPress 6.2** or later, **PHP 7.4** or later (aligned with WordPress 7 dropping PHP 7.2–7.3), and the plugin readme lists **Tested up to WordPress 7.2**. Use **PHP 8.x** on your host where possible—WordPress recommends current PHP releases for performance and security.
 
 = Do you offer a hosted wedding website? =
 Yes. If you prefer not to host WordPress yourself, the [Wedding RSVP site builder](https://weddingrsvp.pro) at **weddingrsvp.pro** can create a wedding site on a subdomain with templates and the RSVP plugins included. Couples and planners who already have WordPress can keep using this free plugin (and optional Pro) on their own site—the hosted builder is optional, not required.
@@ -223,7 +229,22 @@ This plugin does not call third-party APIs for core RSVP storage. Optional behav
 
 This plugin bundles **FPDF** (version 1.86, © Olivier Plathey) under `includes/lib/fpdf/` for optional **Export check-in PDF** in the guest list. FPDF is free software; see the header comment in `fpdf.php` for license terms.
 
+== Upgrade Notice ==
+
+= 8.5.8 =
+Security release: household RSVP data and companion guest sessions now require the personal invite code from invitation links. Update promptly. Share full personal RSVP links with guests, not Party ID alone.
+
 == Changelog ==
+= 8.5.8 =
+
+* **Security:** Household RSVP details and companion guest sessions require the personal invite code (`wgrsvp_t` / `inviteToken`). A bare Party ID no longer loads guest PII or mints a session token.
+* **Security:** Public party-preview REST confirms guest count only when the invite token is valid (no first-name leak). Guest Bearer tokens expire in seven days by default (filterable).
+* Companion: Guest sign-in accepts Party ID plus invite code (or a pasted personal RSVP link).
+
+= 8.5.7 =
+
+* Compatibility: WordPress 7.2; Plugin Check — remove Tested up to from plugin header (readme metadata only).
+
 = 8.5.6 =
 
 * The WordPress.org short description stays within 150 characters, so the plugin directory no longer cuts it off.

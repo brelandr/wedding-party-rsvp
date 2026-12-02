@@ -23,9 +23,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 class WGRSVP_Mobile_REST {
 
 	/**
-	 * Guest companion sessions last a year; the Party ID remains the credential.
+	 * Guest companion session lifetime (seconds). Default seven days; filterable.
 	 */
-	const GUEST_TOKEN_TTL = 31536000;
+	const GUEST_TOKEN_TTL = WEEK_IN_SECONDS;
 
 	/**
 	 * Transient prefix for legacy opaque guest tokens.
@@ -966,8 +966,16 @@ class WGRSVP_Mobile_REST {
 	 * @return string
 	 */
 	public static function issue_guest_token( $party_id ) {
-		$party_id  = strtoupper( sanitize_text_field( (string) $party_id ) );
-		$expires   = time() + self::GUEST_TOKEN_TTL;
+		$party_id = strtoupper( sanitize_text_field( (string) $party_id ) );
+		/**
+		 * Guest Bearer token lifetime in seconds (after a valid invite exchange).
+		 *
+		 * @since 8.5.8
+		 * @param int $ttl Default WEEK_IN_SECONDS.
+		 */
+		$ttl       = (int) apply_filters( 'wgrsvp_guest_token_ttl', self::GUEST_TOKEN_TTL );
+		$ttl       = $ttl > 60 ? $ttl : self::GUEST_TOKEN_TTL;
+		$expires   = time() + $ttl;
 		$nonce     = wp_generate_password( 16, false, false );
 		$payload   = $party_id . '|' . $expires . '|' . $nonce;
 		$signature = hash_hmac( 'sha256', $payload, wp_salt( 'auth' ) );
@@ -1078,6 +1086,12 @@ class WGRSVP_Mobile_REST {
 		$params   = is_array( $params ) ? $params : $request->get_params();
 		$party_id = isset( $params['partyId'] ) ? sanitize_text_field( (string) $params['partyId'] ) : '';
 		$party_id = strtoupper( trim( $party_id ) );
+		$invite   = '';
+		if ( isset( $params['inviteToken'] ) ) {
+			$invite = sanitize_text_field( (string) $params['inviteToken'] );
+		} elseif ( isset( $params['wgrsvp_t'] ) ) {
+			$invite = sanitize_text_field( (string) $params['wgrsvp_t'] );
+		}
 
 		if ( strlen( $party_id ) < 3 ) {
 			return new WP_Error(
@@ -1090,6 +1104,14 @@ class WGRSVP_Mobile_REST {
 		$rate = self::guest_session_rate_limit();
 		if ( is_wp_error( $rate ) ) {
 			return $rate;
+		}
+
+		if ( ! class_exists( 'WGRSVP_Magic_Link' ) || ! WGRSVP_Magic_Link::verify( $party_id, $invite ) ) {
+			return new WP_Error(
+				'wgrsvp_invite_required',
+				__( 'A valid invite code from your personal RSVP link is required.', 'wedding-party-rsvp' ),
+				array( 'status' => 403 )
+			);
 		}
 
 		global $wpdb;
@@ -1106,12 +1128,20 @@ class WGRSVP_Mobile_REST {
 		}
 
 		$token = self::issue_guest_token( $party_id );
+		/**
+		 * Guest Bearer token lifetime in seconds (after a valid invite exchange).
+		 *
+		 * @since 8.5.8
+		 * @param int $ttl Default WEEK_IN_SECONDS.
+		 */
+		$ttl = (int) apply_filters( 'wgrsvp_guest_token_ttl', self::GUEST_TOKEN_TTL );
+		$ttl = $ttl > 60 ? $ttl : self::GUEST_TOKEN_TTL;
 
 		return new WP_REST_Response(
 			array(
 				'token'     => $token,
 				'partyId'   => $party_id,
-				'expiresIn' => self::GUEST_TOKEN_TTL,
+				'expiresIn' => $ttl,
 			),
 			201
 		);

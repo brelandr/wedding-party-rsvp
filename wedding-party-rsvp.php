@@ -6,13 +6,12 @@
  *
  * Plugin Name: Wedding RSVP – Wedding Guest List, Meal Choices & RSVP Tracker
  * Description: Simple and secure RSVP system. Manage guest lists and adult meal choices.
- * Version: 8.5.6
+ * Version: 8.5.8
  * Author: Land Tech Web Designs, Corp
  * Author URI: https://landtechwebdesigns.com
  * Plugin URI: https://landtechwebdesigns.com/wedding-party-rsvp-wordpress-plugin/
  * Requires at least: 6.2
  * Requires PHP: 7.4
- * Tested up to: 7.1
  * License: GPLv2 or later
  * License URI: http://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: wedding-party-rsvp
@@ -24,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! defined( 'WGRSVP_VERSION' ) ) {
-	define( 'WGRSVP_VERSION', '8.5.6' );
+	define( 'WGRSVP_VERSION', '8.5.8' );
 }
 if ( ! defined( 'WGRSVP_PLUGIN_FILE' ) ) {
 	define( 'WGRSVP_PLUGIN_FILE', __FILE__ );
@@ -571,11 +570,12 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 			return array(
 				'restUrl' => rest_url( 'wgrsvp/v1/party-preview' ),
 				'i18n'    => array(
-					'loading'      => __( 'Checking invitation…', 'wedding-party-rsvp' ),
-					'notFound'     => __( 'No invitation matches that Party ID yet.', 'wedding-party-rsvp' ),
-					/* translators: 1: guest count, 2: comma-separated first names. */
-					'foundSummary' => __( 'Found %1$d guest(s) on this invitation. First names: %2$s', 'wedding-party-rsvp' ),
-					'rateLimited'  => __( 'Too many checks. Please wait a moment and try again.', 'wedding-party-rsvp' ),
+					'loading'        => __( 'Checking invitation…', 'wedding-party-rsvp' ),
+					'notFound'       => __( 'No invitation matches that Party ID yet.', 'wedding-party-rsvp' ),
+					'inviteRequired' => __( 'Enter the invite code from your personal link to confirm this Party ID.', 'wedding-party-rsvp' ),
+					/* translators: %d: guest count on the invitation. */
+					'foundSummary'   => __( 'Found %1$d guest(s) on this invitation.', 'wedding-party-rsvp' ),
+					'rateLimited'    => __( 'Too many checks. Please wait a moment and try again.', 'wedding-party-rsvp' ),
 				),
 			);
 		}
@@ -604,6 +604,11 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 							'type'              => 'string',
 							'sanitize_callback' => 'sanitize_text_field',
 							'validate_callback' => array( $this, 'rest_validate_party_preview_party_id' ),
+						),
+						'wgrsvp_t' => array(
+							'required'          => false,
+							'type'              => 'string',
+							'sanitize_callback' => 'sanitize_text_field',
 						),
 					),
 				)
@@ -925,6 +930,12 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 		 * @return WP_REST_Response|WP_Error JSON payload or 429 rate-limit error.
 		 */
 		public function rest_serve_party_preview( $request ) {
+			$empty = array(
+				'found'         => false,
+				'guest_count'   => 0,
+				'preview_names' => array(),
+			);
+
 			$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( (string) $_SERVER['REMOTE_ADDR'] ) ) : '0';
 			if ( '' === $ip ) {
 				$ip = '0';
@@ -952,65 +963,30 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 
 			$party_id = $request->get_param( 'party_id' );
 			$party_id = is_string( $party_id ) ? trim( $party_id ) : '';
-			if ( strlen( $party_id ) < 2 || strlen( $party_id ) > 50 ) {
-				return new WP_REST_Response(
-					array(
-						'found'         => false,
-						'guest_count'   => 0,
-						'preview_names' => array(),
-					),
-					200
-				);
+			$invite   = $request->get_param( 'wgrsvp_t' );
+			$invite   = is_string( $invite ) ? sanitize_text_field( $invite ) : '';
+
+			// Without a valid invite token, never confirm whether a Party ID exists.
+			if ( strlen( $party_id ) < 2 || strlen( $party_id ) > 50 || ! preg_match( '/^[A-Za-z0-9][A-Za-z0-9\-_]{0,49}$/', $party_id ) ) {
+				return new WP_REST_Response( $empty, 200 );
 			}
-			if ( ! preg_match( '/^[A-Za-z0-9][A-Za-z0-9\-_]{0,49}$/', $party_id ) ) {
-				return new WP_REST_Response(
-					array(
-						'found'         => false,
-						'guest_count'   => 0,
-						'preview_names' => array(),
-					),
-					200
-				);
+			if ( ! class_exists( 'WGRSVP_Magic_Link' ) || ! WGRSVP_Magic_Link::verify( $party_id, $invite ) ) {
+				return new WP_REST_Response( $empty, 200 );
 			}
 
 			global $wpdb;
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
 			$count = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE party_id = %s', $this->table_name, $party_id ) );
 			if ( $count < 1 ) {
-				return new WP_REST_Response(
-					array(
-						'found'         => false,
-						'guest_count'   => 0,
-						'preview_names' => array(),
-					),
-					200
-				);
+				return new WP_REST_Response( $empty, 200 );
 			}
 
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
-			$names = $wpdb->get_col( $wpdb->prepare( 'SELECT guest_name FROM %i WHERE party_id = %s ORDER BY id ASC LIMIT 5', $this->table_name, $party_id ) );
-			if ( ! is_array( $names ) ) {
-				$names = array();
-			}
-
-			$preview = array();
-			foreach ( $names as $nm ) {
-				$nm = sanitize_text_field( (string) $nm );
-				if ( '' === $nm ) {
-					continue;
-				}
-				$parts     = preg_split( '/\s+/u', $nm, 2 );
-				$preview[] = ( isset( $parts[0] ) && '' !== $parts[0] ) ? $parts[0] : $nm;
-				if ( count( $preview ) >= 3 ) {
-					break;
-				}
-			}
-
+			// Authorized preview: confirm count only (no first names — reduces residual disclosure).
 			return new WP_REST_Response(
 				array(
 					'found'         => true,
 					'guest_count'   => $count,
-					'preview_names' => $preview,
+					'preview_names' => array(),
 				),
 				200
 			);
@@ -1392,6 +1368,13 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 				wp_send_json_error(
 					array( 'message' => __( 'Missing party information.', 'wedding-party-rsvp' ) ),
 					400
+				);
+			}
+
+			if ( ! class_exists( 'WGRSVP_Magic_Link' ) || ! WGRSVP_Magic_Link::request_authorizes_party( $party_id ) ) {
+				wp_send_json_error(
+					array( 'message' => __( 'A valid invite link is required to update this RSVP.', 'wedding-party-rsvp' ) ),
+					403
 				);
 			}
 
@@ -5440,7 +5423,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 						<p class="description"><?php esc_html_e( 'Generate draft text with the WordPress AI Client (7.0+). Nothing is saved until you copy it into a block or template and save settings elsewhere.', 'wedding-party-rsvp' ); ?></p>
 						<p>
 							<label for="wgrsvp_ai_model_preference"><strong><?php esc_html_e( 'AI model preference (optional)', 'wedding-party-rsvp' ); ?></strong></label><br>
-							<input type="text" name="wgrsvp_ai_model_preference" id="wgrsvp_ai_model_preference" value="<?php echo esc_attr( function_exists( 'wgrsvp_wp70_get_ai_model_preference' ) ? wgrsvp_wp70_get_ai_model_preference() : '' ); ?>" class="regular-text code" placeholder="<?php esc_attr_e( 'e.g. openai/gpt-4o', 'wedding-party-rsvp' ); ?>" />
+							<input type="text" name="wgrsvp_ai_model_preference" id="wgrsvp_ai_model_preference" value="<?php echo esc_attr( function_exists( 'wgrsvp_wp70_get_ai_model_preference' ) ? wgrsvp_wp70_get_ai_model_preference() : '' ); ?>" class="regular-text code" placeholder="<?php esc_attr_e( 'e.g. openai/gpt-6-luna', 'wedding-party-rsvp' ); ?>" />
 							<span class="description"><?php esc_html_e( 'Leave blank to use the WordPress default model. Saved when you click Save Settings.', 'wedding-party-rsvp' ); ?></span>
 						</p>
 						<p><label for="wgrsvp_ai_snippet_save_the_date"><strong><?php esc_html_e( 'Save the date (paragraph)', 'wedding-party-rsvp' ); ?></strong></label><br>
@@ -6210,6 +6193,10 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 				return;
 			}
 
+			if ( ! class_exists( 'WGRSVP_Magic_Link' ) || ! WGRSVP_Magic_Link::request_authorizes_party( $party_id ) ) {
+				wp_die( esc_html__( 'A valid invite link is required to update this RSVP.', 'wedding-party-rsvp' ), esc_html__( 'RSVP', 'wedding-party-rsvp' ), array( 'response' => 403 ) );
+			}
+
 			$this->save_rsvp_guest_updates_for_party( $party_id );
 
 			$waitlisted_names = class_exists( 'WGRSVP_Capacity', false ) ? WGRSVP_Capacity::consume_waitlisted_names() : array();
@@ -6399,40 +6386,35 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 				if ( isset( $_POST['wpr_party_id'] ) ) {
 					$party_id = sanitize_text_field( wp_unslash( $_POST['wpr_party_id'] ) );
 				}
+				// Invite code (wgrsvp_t) is read via WGRSVP_Magic_Link::token_from_request() when authorizing.
 			}
 
-			// 2. Check URL Param
+			// 2. Check URL Param (Party ID alone is not enough — magic link required below).
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			if ( empty( $party_id ) && isset( $_GET['party_id'] ) ) {
 				// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 				$party_id = sanitize_text_field( wp_unslash( $_GET['party_id'] ) );
 			}
 
+			$party_authorized = ( '' !== $party_id && class_exists( 'WGRSVP_Magic_Link' ) && WGRSVP_Magic_Link::request_authorizes_party( $party_id ) );
+
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table identifier via %i (WP 6.2+); party bound with %s.
-			$guests = $party_id ? $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE party_id = %s', $this->table_name, $party_id ) ) : array();
+			$guests = $party_authorized ? $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE party_id = %s', $this->table_name, $party_id ) ) : array();
 
 			if ( empty( $guests ) ) {
-				$use_party_lookup_ia = $this->enqueue_party_lookup_interactivity_module();
-				if ( $use_party_lookup_ia ) {
-					$pl_ctx  = wp_json_encode(
-						$this->get_party_lookup_interactivity_context(),
-						JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
-					);
-					$output .= '<div class="wgrsvp-party-lookup" data-wp-interactive="wedding-party-rsvp/party-lookup" data-wp-context="' . esc_attr( $pl_ctx ) . '">';
+				if ( '' !== $party_id && ! $party_authorized ) {
+					$output .= '<div class="wpr-error" role="status" style="margin-bottom:16px;">' . esc_html__( 'Open the personal RSVP link from your invitation (it includes a secure code). A Party ID by itself cannot open household details.', 'wedding-party-rsvp' ) . '</div>';
 				}
 				$output .= '<form method="post">';
 				$output .= wp_nonce_field( 'wgrsvp_front_party_login', 'wgrsvp_front_party_login_nonce', true, false );
+				$output .= '<p class="description">' . esc_html__( 'Use the personal link from your invitation email or text message. Ask the couple for your link if you only have a Party ID.', 'wedding-party-rsvp' ) . '</p>';
 				$output .= '<div class="wpr-field"><label>' . esc_html__( 'Party ID:', 'wedding-party-rsvp' ) . '</label>';
-				if ( $use_party_lookup_ia ) {
-					$output .= '<input type="text" name="wpr_party_id" autocomplete="off" required data-wp-on--input="actions.onPartyInput">';
-					$output .= '<p class="wgrsvp-party-lookup-hint description" data-wp-bind--hidden="!state.hintVisible" style="margin-top:8px;"><span data-wp-text="state.hint"></span></p>';
-				} else {
-					$output .= '<input type="text" name="wpr_party_id" required>';
-				}
-				$output .= '</div><button name="wgrsvp_front_party_login_submit" class="wpr-button">' . esc_html__( 'Find Invitation', 'wedding-party-rsvp' ) . '</button></form>';
-				if ( $use_party_lookup_ia ) {
-					$output .= '</div>';
-				}
+				$output .= '<input type="text" name="wpr_party_id" autocomplete="off" value="' . esc_attr( $party_id ) . '">';
+				$output .= '</div>';
+				$output .= '<div class="wpr-field"><label>' . esc_html__( 'Invite code:', 'wedding-party-rsvp' ) . '</label>';
+				$output .= '<input type="text" name="wgrsvp_t" autocomplete="off" spellcheck="false" value="' . esc_attr( class_exists( 'WGRSVP_Magic_Link' ) ? WGRSVP_Magic_Link::token_from_request() : '' ) . '">';
+				$output .= '<p class="description">' . esc_html__( 'The invite code is the wgrsvp_t value from your personal link.', 'wedding-party-rsvp' ) . '</p>';
+				$output .= '</div><button name="wgrsvp_front_party_login_submit" class="wpr-button">' . esc_html__( 'Open invitation', 'wedding-party-rsvp' ) . '</button></form>';
 			} else {
 				$use_ia = $this->enqueue_rsvp_interactivity_module();
 
@@ -6465,6 +6447,9 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 				$form_open .= '>';
 
 				$output .= $form_open . wp_nonce_field( 'wgrsvp_front_rsvp_submit', '_wpnonce', true, false ) . '<input type="hidden" name="party_id" value="' . esc_attr( $party_id ) . '">';
+				if ( class_exists( 'WGRSVP_Magic_Link' ) ) {
+					$output .= '<input type="hidden" name="wgrsvp_t" value="' . esc_attr( WGRSVP_Magic_Link::token_for_party( $party_id ) ) . '">';
+				}
 				$output .= '<h2>' . esc_html( $welcome_title ) . '</h2>';
 				if ( class_exists( 'WGRSVP_Capacity', false ) && WGRSVP_Capacity::is_full() ) {
 					$output .= '<p class="wgrsvp-capacity-full">' . esc_html( WGRSVP_Capacity::message() ) . '</p>';
