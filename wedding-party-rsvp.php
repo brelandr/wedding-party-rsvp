@@ -6,7 +6,7 @@
  *
  * Plugin Name: Wedding RSVP – Wedding Guest List, Meal Choices & RSVP Tracker
  * Description: Simple and secure RSVP system. Manage guest lists and adult meal choices.
- * Version: 8.5.9
+ * Version: 8.5.10
  * Author: Land Tech Web Designs, Corp
  * Author URI: https://landtechwebdesigns.com
  * Plugin URI: https://landtechwebdesigns.com/wedding-party-rsvp-wordpress-plugin/
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! defined( 'WGRSVP_VERSION' ) ) {
-	define( 'WGRSVP_VERSION', '8.5.9' );
+	define( 'WGRSVP_VERSION', '8.5.10' );
 }
 if ( ! defined( 'WGRSVP_PLUGIN_FILE' ) ) {
 	define( 'WGRSVP_PLUGIN_FILE', __FILE__ );
@@ -428,6 +428,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 			add_action( 'admin_action_wgrsvp_delete_guest_list_segment', array( $this, 'handle_delete_guest_list_segment' ) );
 			add_action( 'admin_post_wgrsvp_dayof_arrival', array( $this, 'handle_dayof_arrival' ) );
 			add_action( 'admin_init', array( $this, 'handle_csv_export' ) );
+			add_action( 'admin_init', array( $this, 'handle_invite_links_csv_export' ) );
 			add_action( 'admin_init', array( $this, 'handle_checkin_pdf_export' ) );
 			add_action( 'admin_init', array( $this, 'handle_catering_summary_csv_export' ) );
 			add_action( 'admin_init', array( $this, 'handle_catering_summary_pdf_export' ) );
@@ -4736,8 +4737,9 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 						<input type="hidden" name="export_orderby" value="<?php echo esc_attr( $orderby ); ?>">
 						<input type="hidden" name="export_order" value="<?php echo esc_attr( $order ); ?>">
 						<input type="hidden" name="export_wgrsvp_group" value="<?php echo esc_attr( $group_by_party ? '1' : '' ); ?>">
-						<p class="description" style="margin:0 0 8px 0;"><?php esc_html_e( 'Exports match the search and filters above.', 'wedding-party-rsvp' ); ?></p>
+						<p class="description" style="margin:0 0 8px 0;"><?php esc_html_e( 'Exports match the search and filters above. Guests need the personal RSVP link (Party ID + invite code)—not the Party ID alone.', 'wedding-party-rsvp' ); ?></p>
 						<input type="submit" name="wgrsvp_export_csv" class="button button-secondary" value="<?php esc_attr_e( 'Export CSV', 'wedding-party-rsvp' ); ?>">
+						<input type="submit" name="wgrsvp_export_invite_links_csv" class="button button-secondary" style="margin-left:6px;" value="<?php esc_attr_e( 'Export invite links (CSV)', 'wedding-party-rsvp' ); ?>" title="<?php echo esc_attr__( 'Party ID, invite code, and personal RSVP URL for each guest — use this if Save the Dates only had Party IDs.', 'wedding-party-rsvp' ); ?>">
 						<input type="submit" name="wgrsvp_export_checkin_pdf" class="button button-secondary" style="margin-left:6px;" value="<?php esc_attr_e( 'Export check-in PDF', 'wedding-party-rsvp' ); ?>">
 						<input type="submit" name="wgrsvp_export_catering_pdf" class="button button-secondary" style="margin-left:6px;" value="<?php esc_attr_e( 'Caterer summary (PDF)', 'wedding-party-rsvp' ); ?>">
 						<input type="submit" name="wgrsvp_export_catering_csv" class="button button-secondary" style="margin-left:6px;" value="<?php esc_attr_e( 'Caterer summary (CSV)', 'wedding-party-rsvp' ); ?>">
@@ -5810,6 +5812,8 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 				$f,
 				array(
 					__( 'Party ID', 'wedding-party-rsvp' ),
+					__( 'Invite code', 'wedding-party-rsvp' ),
+					__( 'Personal RSVP URL', 'wedding-party-rsvp' ),
 					__( 'Name', 'wedding-party-rsvp' ),
 					__( 'Child', 'wedding-party-rsvp' ),
 					__( 'Table', 'wedding-party-rsvp' ),
@@ -5830,10 +5834,15 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 				)
 			);
 			foreach ( $guests as $r ) {
+				$party_id = isset( $r['party_id'] ) ? (string) $r['party_id'] : '';
+				$invite   = $this->wgrsvp_invite_code_for_party( $party_id );
+				$rsvp_url = $this->get_public_party_rsvp_url( $party_id );
 				fputcsv(
 					$f,
 					array(
-						$r['party_id'],
+						$party_id,
+						$invite,
+						$rsvp_url,
 						$r['guest_name'],
 						$r['is_child'],
 						$r['table_number'],
@@ -5857,6 +5866,73 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
 			fclose( $f );
 			exit;
+		}
+
+		/**
+		 * Lean CSV of personal RSVP links (Party ID, invite code, URL) for re-sharing after print pieces that only had Party IDs.
+		 *
+		 * @return void
+		 */
+		public function handle_invite_links_csv_export() {
+			if ( ! isset( $_POST['wgrsvp_export_invite_links_csv'], $_POST['wgrsvp_export_guest_list_nonce'] ) ) {
+				return;
+			}
+			check_admin_referer( 'wgrsvp_export_guest_list', 'wgrsvp_export_guest_list_nonce' );
+			if ( ! current_user_can( 'manage_options' ) ) {
+				wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'wedding-party-rsvp' ) );
+			}
+
+			$guests = $this->wgrsvp_get_guest_rows_for_list_export_from_post();
+
+			header( 'Content-Type: text/csv; charset=utf-8' );
+			header( 'Content-Disposition: attachment; filename="wedding-rsvp-invite-links.csv"' );
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
+			$f = fopen( 'php://output', 'w' );
+			fprintf( $f, chr( 0xEF ) . chr( 0xBB ) . chr( 0xBF ) );
+			fputcsv(
+				$f,
+				array(
+					__( 'Party ID', 'wedding-party-rsvp' ),
+					__( 'Invite code', 'wedding-party-rsvp' ),
+					__( 'Personal RSVP URL', 'wedding-party-rsvp' ),
+					__( 'Name', 'wedding-party-rsvp' ),
+					__( 'Email', 'wedding-party-rsvp' ),
+					__( 'Phone', 'wedding-party-rsvp' ),
+					__( 'RSVP', 'wedding-party-rsvp' ),
+				)
+			);
+			foreach ( $guests as $r ) {
+				$party_id = isset( $r['party_id'] ) ? (string) $r['party_id'] : '';
+				fputcsv(
+					$f,
+					array(
+						$party_id,
+						$this->wgrsvp_invite_code_for_party( $party_id ),
+						$this->get_public_party_rsvp_url( $party_id ),
+						isset( $r['guest_name'] ) ? $r['guest_name'] : '',
+						isset( $r['email'] ) ? $r['email'] : '',
+						isset( $r['phone'] ) ? $r['phone'] : '',
+						isset( $r['rsvp_status'] ) ? $r['rsvp_status'] : '',
+					)
+				);
+			}
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+			fclose( $f );
+			exit;
+		}
+
+		/**
+		 * Invite token (wgrsvp_t) for a party — same value guests enter or get from the personal link.
+		 *
+		 * @param string $party_id Party ID.
+		 * @return string
+		 */
+		private function wgrsvp_invite_code_for_party( $party_id ) {
+			$party_id = sanitize_text_field( (string) $party_id );
+			if ( '' === $party_id || ! class_exists( 'WGRSVP_Magic_Link' ) ) {
+				return '';
+			}
+			return (string) WGRSVP_Magic_Link::token_for_party( $party_id );
 		}
 
 		/**

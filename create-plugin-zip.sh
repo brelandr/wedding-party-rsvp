@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# LTWD zip hygiene: no ._*, .DS_Store, .git, node_modules, .cursor*, backups or secrets in any zip built here.
+[ -r "$HOME/wordpress-plugins/_shared/zip-hygiene.sh" ] && . "$HOME/wordpress-plugins/_shared/zip-hygiene.sh"
 # Create distribution zip for Wedding Party RSVP (free) for WordPress.org / SVN.
 # Uses rsync into a temp dir (excludes hidden / dotfiles — Plugin Check: hidden_files)
 # then zips. Run from the plugin root: ./create-plugin-zip.sh

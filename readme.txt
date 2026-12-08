@@ -4,7 +4,7 @@ Tags: wedding, rsvp, guest list, wedding rsvp, meal choices
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 8.5.9
+Stable tag: 8.5.10
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -146,7 +146,7 @@ On the [Wedding RSVP YouTube channel](https://www.youtube.com/@Wedding-RSVP) —
 No. Guests open the **personal RSVP link** from their invitation email or text (Party ID plus a secure invite code in the URL). A Party ID alone does not load household details. No WordPress account is required.
 
 = Why can’t guests RSVP with only a Party ID? =
-Party IDs are short household codes that can appear in emails or print pieces. From 8.5.8 onward, loading or updating a household requires the signed invite token (`wgrsvp_t`) that invitation links already include. Share the full personal link (or Party ID + invite code) with each household—not the Party ID alone.
+Party IDs are short household codes that can appear in emails or print pieces. From 8.5.8 onward, loading or updating a household requires the signed invite token (`wgrsvp_t`) that invitation links already include. Share the full personal link (or Party ID + invite code) with each household—not the Party ID alone. On the guest list, use **Export invite links (CSV)** (or **Export CSV**, which now includes Invite code and Personal RSVP URL columns) to get every household’s link for email or mail merge.
 
 = Does this work with the block editor? =
 Yes. Add a Shortcode block (or the classic block) and paste `[wedding_rsvp_form]`. A block pattern is also available in the editor when the plugin is active.
@@ -231,6 +231,9 @@ This plugin bundles **FPDF** (version 1.86, © Olivier Plathey) under `includes/
 
 == Upgrade Notice ==
 
+= 8.5.10 =
+Guest list CSV and a new Export invite links export include invite codes and personal RSVP URLs for households that only received a Party ID.
+
 = 8.5.9 =
 Documentation: credits security researcher kta1kri for the responsible disclosure fixed in 8.5.8. No code changes. If you have not updated to 8.5.8 yet, update now for the invite-token security fix.
 
@@ -238,6 +241,11 @@ Documentation: credits security researcher kta1kri for the responsible disclosur
 Security release: household RSVP data and companion guest sessions now require the personal invite code from invitation links. Update promptly. Share full personal RSVP links with guests, not Party ID alone.
 
 == Changelog ==
+= 8.5.10 =
+
+* **Add:** Guest list **Export invite links (CSV)** — Party ID, invite code, personal RSVP URL, name, email, phone (same filters as other exports).
+* **Add:** Full **Export CSV** includes Invite code and Personal RSVP URL columns so mail merges can share working links after Save the Dates that only printed Party IDs.
+
 = 8.5.9 =
 
 * **Thanks:** Credit and thanks to **kta1kri**, an independent security researcher focused on coordinated vulnerability disclosure and security audits, for responsibly reporting the Party ID access issue fixed in 8.5.8.

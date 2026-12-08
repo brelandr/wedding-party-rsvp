@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# LTWD zip hygiene: no ._*, .DS_Store, .git, node_modules, .cursor*, backups or secrets in any zip built here.
+[ -r "$HOME/wordpress-plugins/_shared/zip-hygiene.sh" ] && . "$HOME/wordpress-plugins/_shared/zip-hygiene.sh"
 # Build distribution zips for Wedding Party RSVP (free) and Wedding Party RSVP Pro.
 # Expects this repo and wedding-party-rsvp-pro as sibling directories (same parent folder).
 #
