@@ -1361,32 +1361,33 @@ class WGRSVP_Mobile_REST {
 		}
 
 		global $wpdb;
-		$table   = self::guests_table();
-		$updated = 0;
+		$table = self::guests_table();
 
-		$capacity_items = array();
-		foreach ( $guests as $guest ) {
-			if ( ! is_array( $guest ) || empty( $guest['id'] ) || ! isset( $guest['status'] ) ) {
-				continue;
+		$save_fn = function () use ( $guests, $party_id, $wpdb, $table ) {
+			$updated         = 0;
+			$capacity_items  = array();
+			foreach ( $guests as $guest ) {
+				if ( ! is_array( $guest ) || empty( $guest['id'] ) || ! isset( $guest['status'] ) ) {
+					continue;
+				}
+				$cap_id = absint( $guest['id'] );
+				if ( $cap_id < 1 ) {
+					continue;
+				}
+				$status = sanitize_text_field( (string) $guest['status'] );
+				if ( ! in_array( $status, self::STATUSES, true ) ) {
+					continue;
+				}
+				$capacity_items[] = array(
+					'id'        => $cap_id,
+					'requested' => $status,
+				);
 			}
-			$cap_id = absint( $guest['id'] );
-			if ( $cap_id < 1 ) {
-				continue;
-			}
-			$status = sanitize_text_field( (string) $guest['status'] );
-			if ( ! in_array( $status, self::STATUSES, true ) ) {
-				continue;
-			}
-			$capacity_items[] = array(
-				'id'        => $cap_id,
-				'requested' => $status,
-			);
-		}
-		$resolved_status = class_exists( 'WGRSVP_Capacity', false )
-			? WGRSVP_Capacity::resolve_batch( $capacity_items, WGRSVP_Capacity::CONTEXT_GUEST )
-			: array();
+			$resolved_status = class_exists( 'WGRSVP_Capacity', false )
+				? WGRSVP_Capacity::resolve_batch( $capacity_items, WGRSVP_Capacity::CONTEXT_GUEST )
+				: array();
 
-		foreach ( $guests as $guest ) {
+			foreach ( $guests as $guest ) {
 			if ( ! is_array( $guest ) || empty( $guest['id'] ) ) {
 				continue;
 			}
@@ -1446,7 +1447,20 @@ class WGRSVP_Mobile_REST {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Guest RSVP save.
 			$wpdb->update( $table, $data, array( 'id' => $id ), array_fill( 0, count( $data ), '%s' ), array( '%d' ) );
 			++$updated;
+			}
+
+			return $updated;
+		};
+
+		if ( class_exists( 'WGRSVP_Capacity', false ) ) {
+			$updated = WGRSVP_Capacity::with_lock( $save_fn );
+			if ( is_wp_error( $updated ) ) {
+				return $updated;
+			}
+		} else {
+			$updated = $save_fn();
 		}
+		$updated = (int) $updated;
 
 		self::bust_guest_caches();
 

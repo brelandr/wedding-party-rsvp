@@ -4,7 +4,7 @@ Tags: wedding, rsvp, guest list, wedding rsvp, meal choices
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 8.5.10
+Stable tag: 8.5.11
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -231,6 +231,9 @@ This plugin bundles **FPDF** (version 1.86, © Olivier Plathey) under `includes/
 
 == Upgrade Notice ==
 
+= 8.5.11 =
+Event capacity resolve/write is atomic under load; frontend CSS loads only on RSVP pages; translation template refreshed.
+
 = 8.5.10 =
 Guest list CSV and a new Export invite links export include invite codes and personal RSVP URLs for households that only received a Party ID.
 
@@ -241,6 +244,12 @@ Documentation: credits security researcher kta1kri for the responsible disclosur
 Security release: household RSVP data and companion guest sessions now require the personal invite code from invitation links. Update promptly. Share full personal RSVP links with guests, not Party ID alone.
 
 == Changelog ==
+= 8.5.11 =
+
+* **Security:** Event capacity accept/waitlist resolve runs under a DB named lock with the RSVP write path (web + mobile guest save).
+* **Perf:** Frontend RSVP CSS enqueues only on singular content that contains RSVP shortcodes/blocks (filterable force-load).
+* **Maint:** Regenerated `languages/wedding-party-rsvp.pot`; quarantined stale Dist zips under `Dist/archive/`.
+
 = 8.5.10 =
 
 * **Add:** Guest list **Export invite links (CSV)** — Party ID, invite code, personal RSVP URL, name, email, phone (same filters as other exports).

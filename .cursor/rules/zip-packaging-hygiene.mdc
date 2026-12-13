@@ -1,0 +1,32 @@
+---
+description: Release zips must be clean — no macOS junk, dev files or secrets. Every zip build script must source the shared zip hygiene.
+alwaysApply: true
+---
+
+# Zip packaging hygiene (ship blocker)
+
+Junk in a release zip (`._*` AppleDouble files, `.DS_Store`, `__MACOSX`, `.git`, `node_modules`, `.cursor`, `.cursorrules`, `.env`, `*.bak`, `*.local`, `.github-pat.local`, build scripts, logs) reaches customers and live sites. It was found on a live site (macOS `._*` files and root-owned strays inside a Premium plugin) and a GitHub token was found in shipped source.
+
+## Required in every script that builds a zip
+
+Right under the shebang, every `create-*zip*.sh`, `build-*zip*.sh`, `release*.sh`, `publish-*.sh` and `deploy-*.sh` that calls `zip` must have:
+
+```bash
+# LTWD zip hygiene: no ._*, .DS_Store, .git, node_modules, .cursor*, backups or secrets in any zip built here.
+[ -r "$HOME/wordpress-plugins/_shared/zip-hygiene.sh" ] && . "$HOME/wordpress-plugins/_shared/zip-hygiene.sh"
+```
+
+That puts `~/wordpress-plugins/_shared/bin/zip` ahead of `/usr/bin/zip`. The wrapper turns on `COPYFILE_DISABLE=1`, adds `-X` and a junk `-x` list to every build, deletes anything that still slipped in, and warns if a literal token, live key or private key is inside the archive. Do not remove the line, and do not call `/usr/bin/zip` directly.
+
+- **New build script:** copy the two lines above before writing the first `zip` call.
+- **Node (`archiver`) or Python (`zipfile`) builders:** apply the same ignore list (see `build-zip.js` and `create_zips.py` in `~/wordpress-plugins`), including `._*`, `**/.DS_Store`, `__MACOSX`, `.git`, `.github`, `node_modules`, `.cursor*`, `.env*`, `*.local`, `*.bak*`, `*.log`.
+- **Staging copies (`cp -r`, `rsync`):** also exclude `._*` and `.DS_Store` there, and export `COPYFILE_DISABLE=1` before any `tar`.
+- Dev-only folders that must stay out of customer zips (unless the plugin needs them): `tests/`, `scripts/`, `docs/archive/`, `*.sh`, `phpcs*.xml`, `phpunit*`, `composer.lock`, `package*.json`, `*.md` working notes, `.github`. Keep `readme.txt`, `LICENSE`, `languages/` and `vendor/` runtime code.
+- Build-time secrets (updater tokens, license credentials) are injected only into the staging copy from an env var or a git-ignored file, never committed, never left in a source file, and never printed in a log.
+
+## Required before a zip leaves your machine
+
+1. Run `~/wordpress-plugins/_shared/audit-zip.sh path/to/plugin.zip`. It must print `OK`.
+2. List the top level: `unzip -Z1 plugin.zip | head -40`. The zip contains exactly one top-level folder named after the slug.
+3. Confirm the main file `Version:`, the constant and `Stable tag:` match.
+4. After uploading to a server: `chown` to the site's cPanel user and confirm `find <dir> \( -not -user USER -o -not -group USER \) | wc -l` prints 0, then delete stray `._*` files if any appear (`find <dir> -name '._*' -delete`).

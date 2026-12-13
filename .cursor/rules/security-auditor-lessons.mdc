@@ -1,0 +1,78 @@
+---
+description: Security rules from outside auditor findings (REST exposure, money handlers, webhooks, access control). Ship blockers.
+alwaysApply: true
+---
+
+# Security rules (from auditor findings — ship blockers)
+
+Outside security auditors have reported real issues in our plugins. Every one of these rules exists because it already happened. Check them before writing, reviewing or releasing any plugin, mu-plugin, theme or app API.
+
+## 1. REST exposure of non-public data (Koinonia `kc_guest`, `kc_service_plan`, `kc_room`; KennelFlow `kf-pets`)
+
+Core's posts controller lets **anyone, logged out,** read every **published** post of a post type that has `show_in_rest => true`. The terms controller does the same for taxonomies. `'public' => false` does **not** stop this.
+
+- A post type or taxonomy that is `'public' => false` (staff / member / customer data) must **not** be readable by visitors through `/wp/v2/...`.
+- Default: `'show_in_rest' => false`. Use the classic editor for those types.
+- If the block editor needs REST, keep `show_in_rest => true` **and** add a `rest_pre_dispatch` guard that refuses `/wp/v2/{rest_base}` (and `/wp/v2/{taxonomy}`) unless `current_user_can( 'edit_posts' )`. Let `OPTIONS` through. Use the KennelFlow pattern (`guard_hub_cpt_rest`, `guard_boarding_cpt_rest`, `guard_vet_cpt_rest`) and `KC_Premium_Rest_Guard`.
+- Give an explicit `rest_base` so the guard regex matches. When a type has a filtered or constant slug (e.g. `multiloc_wmanager`), match every variant.
+- Guard regexes must be **case-insensitive** (`#i`). Core matches routes case-insensitively (regex `#...#i`), so `/wp/v2/KF-PETS` bypasses a case-sensitive guard while still hitting the controller.
+- Post meta is exposed only if registered with `show_in_rest`. Do not register private meta (contact info, safety notes, capacity, schedules, notes) with `show_in_rest`.
+- Staff may type sensitive text into the main editor box. Assume the title, slug, date, excerpt and body of a REST-enabled type are public unless guarded.
+- Also check: `?rest_route=/wp/v2/users` (author enumeration), `/wp/v2/types`, attachment `/wp/v2/media` (private uploads), `/wp/v2/comments`, `author` fields on guarded types.
+- **Before release:** logged out, request `/?rest_route=/wp/v2/types`. For every non-core type, request its collection route with `per_page=3`. Anything that returns 200 with items must be intentionally public (products, events, public lessons, sermons). Also request each guarded collection with an **uppercase** route (e.g. `/wp/v2/KF-PETS`) and confirm 401/403. Write that decision in the code comment.
+
+## 2. Every custom REST route needs a real `permission_callback`
+
+- Never `'permission_callback' => '__return_true'` on a route that reads or changes private data.
+- `__return_true` is allowed only for deliberately public reads (public content, nonce fetch) and **signed** inbound webhooks. Add a code comment saying which.
+- Writes need a capability check (`current_user_can`) and, for cookie-authenticated browser requests, a REST nonce (`X-WP-Nonce`). Check the capability against the specific object (`current_user_can( 'edit_post', $id )`), not only a generic role.
+- Do not return emails, phones, addresses, tokens, API keys, internal IDs or other users' data from any route a logged-out or low-privilege visitor can call.
+
+## 3. Money and donation handlers (Koinonia Giving findings)
+
+- **Never trust a client-posted amount.** Derive the amount, currency and product on the server, or read it back from the payment provider (Stripe PaymentIntent) before recording a donation or order.
+- **Replay protection.** Store the provider's payment ID (e.g. `payment_intent_id`) under a unique constraint / existence check. The same ID must never create two rows.
+- **Never attach a record to an account because the form said an email address.** An anonymous `donor_email` must not link to or credit an existing member. Link only to the signed-in user (`get_current_user_id()`).
+- Verify the payment succeeded with the provider before marking anything paid.
+- `wp_ajax_nopriv_*` handlers that touch money need a nonce, rate limiting and server-side validation.
+
+## 4. Inbound webhooks
+
+- Verify authenticity on every request: provider signature header (Stripe `Stripe-Signature` with timestamp tolerance) or a long random secret compared with `hash_equals()`. Never compare secrets with `==` or `===`.
+- Reject missing or invalid signatures before touching the body. Make handlers idempotent (event ID dedupe).
+- Never log full payloads, tokens or card/PII data.
+
+## 5. Access control, input and output (always)
+
+- Every admin action, AJAX handler and form post: `check_ajax_referer` / `wp_verify_nonce` **and** `current_user_can`. A nonce alone is not authorization.
+- `wp_ajax_nopriv_*` means "any visitor." Use it only when intended, and say why in a comment.
+- **Never overwrite an existing customer/contact/member record by email lookup on a public (`nopriv`) form** (Koinonia connect-card, Trade Dispatch `[trdsp_booking]`). When a public form matches an existing record by email, keep the ID if needed for the new request/job, leave the existing record untouched, and store any differing submitted details on the request/job or in a pending review field for staff.
+- Validate and sanitize all input (`sanitize_text_field`, `absint`, `sanitize_email`, `wp_kses_post`). Escape all output (`esc_html`, `esc_attr`, `esc_url`, `wp_kses_post`). Use `$wpdb->prepare()` for every query with a variable.
+- No direct file access: `if ( ! defined( 'ABSPATH' ) ) { exit; }`. Never expose or `include` user-supplied paths (path traversal). Validate upload type and size. Store private uploads outside the public uploads URL or behind a capability-checked download.
+- Do not use `unserialize()` on user input. Do not `eval`. Do not open redirects (use `wp_safe_redirect` with an allowed host).
+- Secrets (API keys, webhook secrets, tokens, GitHub PATs) belong in options or `wp-config.php` constants. Never commit them, never hard-code a literal as a "default" fallback, and never ship one in a zip, doc or comment (a GitHub token was found as a fallback default in a Premium plugin). Build-time injection must come from an env var and stay out of git. If one leaks: rotate it first, then remove it. Never print them back to the browser in full, and mask them in admin screens.
+- No debug endpoints, debug logging of PII, or `kc-*-debug` mu-plugins on production builds.
+
+## 6. Release checklist (do not call a plugin done without it)
+
+1. Search the change for `register_post_type`, `register_taxonomy`, `register_rest_route`, `register_meta`, `wp_ajax_nopriv_`, `__return_true`, `$_POST`, `$_GET`, `$_REQUEST`, and any auth work: `id_token`, `auth/google`, `auth/apple`, `email_verified`, `get_user_by( 'email'`, `email_hint`.
+2. For each hit, answer: who can call this, logged out? What data can they get? What can they change?
+3. Run the logged-out REST test from section 1 on a test site that has demo data. Record what you checked in the changelog or PR notes.
+4. `php -l` every touched file.
+5. If a fix is made in one plugin, grep **all** sibling plugins (free + Premium + SVN trunk + demo-hub copies) for the same pattern and fix them in the same task.
+
+## 7. When an auditor reports something
+
+- Reproduce it, fix the root cause, then **search every other plugin for the same class of bug** before replying.
+- Add the lesson to this rule file (and copy it across the workspaces) so it cannot return.
+- Reply to the auditor politely, state the fixed version, and ship the fix to wordpress.org and live sites.
+
+## 8. Sign in with Google, Apple, or any other ID token
+
+Reported against Hidden Word Bible Lessons (`class-auth-google.php`, and the same pattern in `class-auth-apple.php`).
+
+- Verify the token (signature, issuer, audience, expiry), then require `email_verified` to be strictly true before trusting an `email` claim. Missing, `false`, and the string `"false"` are not verified. Google and Apple send both booleans and the string `"true"`.
+- The account key is the provider subject (`sub`), stored in user meta. Never call `get_user_by( 'email' )` and then save that `sub` onto the existing user.
+- Never use an email posted by the app as a fallback when the token omits `email`. That field is attacker-controlled.
+- If the verified email already belongs to a member who is not this `sub`, refuse the sign-in (REST: safe **409** or equivalent). Do not merge the accounts or mint a session for the wrong user.
+- Before release on auth code, fleet-grep sibling plugins for the same anti-patterns (see checklist item 1).

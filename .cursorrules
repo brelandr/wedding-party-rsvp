@@ -1442,7 +1442,7 @@ If editing the **mobile companion** (Expo/React Native), follow the collective L
 `/Users/randy/Phone-Apps/LANDTECH_IOS_REJECTION_RULES.md`
 and the companion folder `.cursorrules` (e.g. `companion/.cursorrules`). Do not ignore HealthKit, EULA/`stdeula`, Dark Mode, or Google Play-in-iOS rules when shipping store binaries.
 
-<!-- LTWD-SECURITY-RULES v2 -->
+<!-- LTWD-SECURITY-RULES v3 -->
 ## Security rules (outside auditor findings — ship blockers)
 Full text: `.cursor/rules/security-auditor-lessons.mdc` (always applies). Summary:
 - `'public' => false` does NOT hide a post type or taxonomy from REST. Anything with `show_in_rest => true` is readable by logged-out visitors. Private data: `show_in_rest => false`, or keep it true AND add a `rest_pre_dispatch` guard (refuse `/wp/v2/{rest_base}` unless `current_user_can( 'edit_posts' )`). Never register private meta with `show_in_rest`.
@@ -1452,6 +1452,8 @@ Full text: `.cursor/rules/security-auditor-lessons.mdc` (always applies). Summar
 - Money/donations: never trust a client-posted amount, de-duplicate on the provider payment ID, never attach a record to an account from a posted email, verify payment with the provider.
 - Webhooks: verify provider signature or `hash_equals()` secret, idempotent, no payload/PII logging.
 - Every action: nonce AND `current_user_can`; sanitize input, escape output, `$wpdb->prepare()`; no secrets in git; no debug endpoints in production.
+- **Google / Apple / ID-token sign-in (section 8):** verify JWT server-side; require `email_verified` true before trusting `email`; login and link accounts by provider `sub` in user meta only — never `get_user_by( 'email' )` then attach `sub`, never client-posted `email` / `email_hint`; refuse when verified email belongs to another user without that `sub`.
+- Before auth/OAuth releases, grep the fleet: `auth/google`, `auth/apple`, `id_token`, `get_user_by( 'email'`, `email_hint`, `email_verified`.
 - When fixing one plugin, grep every sibling (free, Premium, SVN trunk, demo copies) for the same pattern and fix them in the same task.
 <!-- /LTWD-SECURITY-RULES -->
 

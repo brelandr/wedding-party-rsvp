@@ -170,4 +170,39 @@ class WGRSVP_Test_Event_Capacity extends WP_UnitTestCase {
 		$this->assertSame( 'Accepted', $resolved[ $first ] );
 		$this->assertSame( 'Waitlist', $resolved[ $second ] );
 	}
+
+	/**
+	 * with_lock runs the callback when capacity is off (no lock needed).
+	 */
+	public function test_with_lock_passthrough_when_cap_off() {
+		$this->wgrsvp_set_capacity( 0 );
+		$ran = false;
+		$out = WGRSVP_Capacity::with_lock(
+			static function () use ( &$ran ) {
+				$ran = true;
+				return 'ok';
+			}
+		);
+		$this->assertTrue( $ran );
+		$this->assertSame( 'ok', $out );
+	}
+
+	/**
+	 * with_lock holds GET_LOCK around the callback when a positive cap is set.
+	 */
+	public function test_with_lock_acquires_when_cap_on() {
+		$this->wgrsvp_set_capacity( 2 );
+		$ran = false;
+		$out = WGRSVP_Capacity::with_lock(
+			static function () use ( &$ran ) {
+				$ran = true;
+				return 'locked-ok';
+			}
+		);
+		$this->assertTrue( $ran );
+		$this->assertSame( 'locked-ok', $out );
+		// Lock should be released so a second acquire succeeds immediately.
+		$this->assertTrue( WGRSVP_Capacity::acquire_lock( 1 ) );
+		WGRSVP_Capacity::release_lock();
+	}
 }

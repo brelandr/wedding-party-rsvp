@@ -6,7 +6,7 @@
  *
  * Plugin Name: Wedding RSVP – Wedding Guest List, Meal Choices & RSVP Tracker
  * Description: Simple and secure RSVP system. Manage guest lists and adult meal choices.
- * Version: 8.5.10
+ * Version: 8.5.11
  * Author: Land Tech Web Designs, Corp
  * Author URI: https://landtechwebdesigns.com
  * Plugin URI: https://landtechwebdesigns.com/wedding-party-rsvp-wordpress-plugin/
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! defined( 'WGRSVP_VERSION' ) ) {
-	define( 'WGRSVP_VERSION', '8.5.10' );
+	define( 'WGRSVP_VERSION', '8.5.11' );
 }
 if ( ! defined( 'WGRSVP_PLUGIN_FILE' ) ) {
 	define( 'WGRSVP_PLUGIN_FILE', __FILE__ );
@@ -1245,94 +1245,105 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 			}
 			$audit_batch_req = class_exists( 'WGRSVP_Audit_Trail', false ) ? strtolower( wp_generate_password( 8, false, false ) ) : '';
 
-			$allowed_rsvp    = array( 'Pending', 'Accepted', 'Declined', 'Waitlist' );
-			$capacity_items  = array();
-			foreach ( $guest_post as $id_raw => $data ) {
-				if ( ! is_array( $data ) ) {
-					continue;
+			$allowed_rsvp = array( 'Pending', 'Accepted', 'Declined', 'Waitlist' );
+			$save_fn      = function () use ( $guest_post, $party_id, $allowed_rsvp, $old_by_id, $audit_batch_req, $wpdb ) {
+				$capacity_items = array();
+				foreach ( $guest_post as $id_raw => $data ) {
+					if ( ! is_array( $data ) ) {
+						continue;
+					}
+					$cap_id = absint( $id_raw );
+					if ( $cap_id < 1 ) {
+						continue;
+					}
+					$cap_raw          = sanitize_text_field( wp_unslash( $data['rsvp'] ?? 'Pending' ) );
+					$capacity_items[] = array(
+						'id'        => $cap_id,
+						'requested' => in_array( $cap_raw, $allowed_rsvp, true ) ? $cap_raw : 'Pending',
+					);
 				}
-				$cap_id = absint( $id_raw );
-				if ( $cap_id < 1 ) {
-					continue;
-				}
-				$cap_raw = sanitize_text_field( wp_unslash( $data['rsvp'] ?? 'Pending' ) );
-				$capacity_items[] = array(
-					'id'        => $cap_id,
-					'requested' => in_array( $cap_raw, $allowed_rsvp, true ) ? $cap_raw : 'Pending',
-				);
-			}
-			$resolved_status = class_exists( 'WGRSVP_Capacity', false )
-				? WGRSVP_Capacity::resolve_batch( $capacity_items, WGRSVP_Capacity::CONTEXT_GUEST )
-				: array();
+				$resolved_status = class_exists( 'WGRSVP_Capacity', false )
+					? WGRSVP_Capacity::resolve_batch( $capacity_items, WGRSVP_Capacity::CONTEXT_GUEST )
+					: array();
 
-			foreach ( $guest_post as $id_raw => $data ) {
-				if ( ! is_array( $data ) ) {
-					continue;
-				}
-				$gid = absint( $id_raw );
-				if ( $gid < 1 ) {
-					continue;
-				}
-				$name      = sanitize_text_field( wp_unslash( (string) ( $data['name_edit'] ?? $data['name_hidden'] ?? '' ) ) );
-				// Prefer checkbox groups (dietary[] / allergies[]); fall back to legacy free-text dietary.
-				if ( isset( $data['dietary'] ) && is_array( $data['dietary'] ) ) {
-					$dietary = $this->wgrsvp_parse_checkbox_group_from_post( $data, 'dietary', 'dietary_other' );
-				} else {
-					$dietary = sanitize_text_field( wp_unslash( (string) ( $data['dietary'] ?? '' ) ) );
-					if ( isset( $data['dietary_other'] ) && '' !== trim( (string) $data['dietary_other'] ) ) {
-						$extra = sanitize_text_field( wp_unslash( (string) $data['dietary_other'] ) );
-						$dietary = '' === $dietary ? $extra : ( $dietary . ', ' . $extra );
+				foreach ( $guest_post as $id_raw => $data ) {
+					if ( ! is_array( $data ) ) {
+						continue;
+					}
+					$gid = absint( $id_raw );
+					if ( $gid < 1 ) {
+						continue;
+					}
+					$name = sanitize_text_field( wp_unslash( (string) ( $data['name_edit'] ?? $data['name_hidden'] ?? '' ) ) );
+					// Prefer checkbox groups (dietary[] / allergies[]); fall back to legacy free-text dietary.
+					if ( isset( $data['dietary'] ) && is_array( $data['dietary'] ) ) {
+						$dietary = $this->wgrsvp_parse_checkbox_group_from_post( $data, 'dietary', 'dietary_other' );
+					} else {
+						$dietary = sanitize_text_field( wp_unslash( (string) ( $data['dietary'] ?? '' ) ) );
+						if ( isset( $data['dietary_other'] ) && '' !== trim( (string) $data['dietary_other'] ) ) {
+							$extra   = sanitize_text_field( wp_unslash( (string) $data['dietary_other'] ) );
+							$dietary = '' === $dietary ? $extra : ( $dietary . ', ' . $extra );
+						}
+					}
+					$allergies = $this->wgrsvp_parse_checkbox_group_from_post( $data, 'allergies', 'allergies_other' );
+
+					$rsvp_raw = sanitize_text_field( wp_unslash( $data['rsvp'] ?? 'Pending' ) );
+					$rsvp     = in_array( $rsvp_raw, $allowed_rsvp, true ) ? $rsvp_raw : 'Pending';
+					if ( isset( $resolved_status[ $gid ] ) ) {
+						$rsvp = $resolved_status[ $gid ];
+					}
+
+					$update_data = array(
+						'guest_name'           => $name,
+						'rsvp_status'          => $rsvp,
+						'menu_choice'          => sanitize_text_field( wp_unslash( $data['menu'] ?? '' ) ),
+						'dietary_restrictions' => $dietary,
+						'allergies'            => $allergies,
+						'song_request'         => sanitize_text_field( wp_unslash( $data['song'] ?? '' ) ),
+						'guest_message'        => sanitize_textarea_field( wp_unslash( $data['message'] ?? '' ) ),
+						'email'                => sanitize_email( wp_unslash( $data['email'] ?? '' ) ),
+						'phone'                => sanitize_text_field( wp_unslash( $data['phone'] ?? '' ) ),
+						'sms_opt_in'           => isset( $data['sms_opt_in'] ) ? 1 : 0,
+						'address'              => sanitize_textarea_field( wp_unslash( $data['address'] ?? '' ) ),
+					);
+
+					// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, PluginCheck.Security.DirectDB.UnescapedDBParameter -- RSVP row update; object cache bust above + clear_stats_cache() after batch.
+					$upd = $wpdb->update(
+						$this->table_name,
+						$update_data,
+						array(
+							'id'       => $gid,
+							'party_id' => $party_id,
+						)
+					);
+
+					if ( class_exists( 'WGRSVP_Audit_Trail', false ) && false !== $upd && $wpdb->rows_affected > 0 && isset( $old_by_id[ $gid ] ) ) {
+						$changes = WGRSVP_Audit_Trail::diff_assoc( $old_by_id[ $gid ], $update_data );
+						if ( ! empty( $changes ) ) {
+							WGRSVP_Audit_Trail::log(
+								array(
+									'guest_id'      => $gid,
+									'party_id'      => (string) $party_id,
+									'action'        => 'update',
+									'actor_type'    => 'guest',
+									'actor_user_id' => null,
+									'source'        => 'public_form',
+									'changes'       => $changes,
+									'request_id'    => $audit_batch_req,
+								)
+							);
+						}
 					}
 				}
-				$allergies = $this->wgrsvp_parse_checkbox_group_from_post( $data, 'allergies', 'allergies_other' );
+			};
 
-				$rsvp_raw = sanitize_text_field( wp_unslash( $data['rsvp'] ?? 'Pending' ) );
-				$rsvp     = in_array( $rsvp_raw, $allowed_rsvp, true ) ? $rsvp_raw : 'Pending';
-				if ( isset( $resolved_status[ $gid ] ) ) {
-					$rsvp = $resolved_status[ $gid ];
+			if ( class_exists( 'WGRSVP_Capacity', false ) ) {
+				$locked = WGRSVP_Capacity::with_lock( $save_fn );
+				if ( is_wp_error( $locked ) ) {
+					return;
 				}
-
-				$update_data = array(
-					'guest_name'           => $name,
-					'rsvp_status'          => $rsvp,
-					'menu_choice'          => sanitize_text_field( wp_unslash( $data['menu'] ?? '' ) ),
-					'dietary_restrictions' => $dietary,
-					'allergies'            => $allergies,
-					'song_request'         => sanitize_text_field( wp_unslash( $data['song'] ?? '' ) ),
-					'guest_message'        => sanitize_textarea_field( wp_unslash( $data['message'] ?? '' ) ),
-					'email'                => sanitize_email( wp_unslash( $data['email'] ?? '' ) ),
-					'phone'                => sanitize_text_field( wp_unslash( $data['phone'] ?? '' ) ),
-					'sms_opt_in'           => isset( $data['sms_opt_in'] ) ? 1 : 0,
-					'address'              => sanitize_textarea_field( wp_unslash( $data['address'] ?? '' ) ),
-				);
-
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, PluginCheck.Security.DirectDB.UnescapedDBParameter -- RSVP row update; object cache bust above + clear_stats_cache() after batch.
-				$upd = $wpdb->update(
-					$this->table_name,
-					$update_data,
-					array(
-						'id'       => $gid,
-						'party_id' => $party_id,
-					)
-				);
-
-				if ( class_exists( 'WGRSVP_Audit_Trail', false ) && false !== $upd && $wpdb->rows_affected > 0 && isset( $old_by_id[ $gid ] ) ) {
-					$changes = WGRSVP_Audit_Trail::diff_assoc( $old_by_id[ $gid ], $update_data );
-					if ( ! empty( $changes ) ) {
-						WGRSVP_Audit_Trail::log(
-							array(
-								'guest_id'      => $gid,
-								'party_id'      => (string) $party_id,
-								'action'        => 'update',
-								'actor_type'    => 'guest',
-								'actor_user_id' => null,
-								'source'        => 'public_form',
-								'changes'       => $changes,
-								'request_id'    => $audit_batch_req,
-							)
-						);
-					}
-				}
+			} else {
+				$save_fn();
 			}
 
 			$this->clear_stats_cache();
@@ -3435,10 +3446,17 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 		/**
 		 * Enqueue frontend styles with the user's custom CSS settings inlined.
 		 *
+		 * Loads only on pages/posts that contain RSVP-related shortcodes/blocks,
+		 * unless a theme/plugin forces enqueue via filter.
+		 *
 		 * @return void
 		 */
 		public function enqueue_frontend_styles() {
-			wp_register_style( 'wgrsvp-front-style', false, array(), '8.0.8' );
+			$force = (bool) apply_filters( 'wgrsvp_force_enqueue_frontend_styles', false );
+			if ( ! $force && ! $this->wgrsvp_should_enqueue_frontend_styles() ) {
+				return;
+			}
+			wp_register_style( 'wgrsvp-front-style', false, array(), WGRSVP_VERSION );
 			wp_enqueue_style( 'wgrsvp-front-style' );
 			$css = $this->get_custom_css();
 			// Late hardening: inline style must not contain tags; values inside get_custom_css() are sanitized scalars only.
@@ -3448,9 +3466,52 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 					'wgrsvp-front-rtl',
 					plugins_url( 'assets/css/frontend-rtl.css', __FILE__ ),
 					array( 'wgrsvp-front-style' ),
-					'8.0.8'
+					WGRSVP_VERSION
 				);
 			}
+		}
+
+		/**
+		 * Whether the current singular content needs RSVP frontend CSS.
+		 *
+		 * @return bool
+		 */
+		private function wgrsvp_should_enqueue_frontend_styles() {
+			if ( ! is_singular() ) {
+				/**
+				 * Allow non-singular contexts (archives, builders) to load styles.
+				 *
+				 * @param bool $load Default false.
+				 */
+				return (bool) apply_filters( 'wgrsvp_enqueue_frontend_styles_non_singular', false );
+			}
+			$post = get_post();
+			if ( ! $post || ! isset( $post->post_content ) ) {
+				return false;
+			}
+			$content = (string) $post->post_content;
+			$needles = array(
+				'[wedding_rsvp',
+				'[wgrsvp_',
+				'[wpr_pro_',
+				'wp:wedding-party-rsvp',
+				'wp:wgrsvp',
+				'wp:wpr-pro',
+			);
+			/**
+			 * Shortcode/block markers that trigger frontend CSS enqueue.
+			 *
+			 * @param string[] $needles Substrings to search in post_content.
+			 * @param WP_Post  $post    Current post.
+			 */
+			$needles = apply_filters( 'wgrsvp_frontend_style_content_needles', $needles, $post );
+			foreach ( (array) $needles as $needle ) {
+				$needle = (string) $needle;
+				if ( '' !== $needle && false !== strpos( $content, $needle ) ) {
+					return true;
+				}
+			}
+			return false;
 		}
 
 		/**

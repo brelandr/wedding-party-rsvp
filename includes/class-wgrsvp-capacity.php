@@ -104,6 +104,63 @@ class WGRSVP_Capacity {
 	}
 
 	/**
+	 * MySQL named lock for capacity resolve + write (cross-request atomicity).
+	 *
+	 * @return string
+	 */
+	private static function lock_name() {
+		return 'wgrsvp_event_capacity';
+	}
+
+	/**
+	 * Acquire the capacity lock. Returns false if the lock could not be obtained.
+	 *
+	 * @param int $timeout_seconds Wait up to this many seconds.
+	 * @return bool
+	 */
+	public static function acquire_lock( $timeout_seconds = 15 ) {
+		global $wpdb;
+		$timeout_seconds = max( 1, absint( $timeout_seconds ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Named lock for capacity race protection.
+		$got = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, %d)', self::lock_name(), $timeout_seconds ) );
+		return 1 === (int) $got;
+	}
+
+	/**
+	 * Release the capacity lock.
+	 *
+	 * @return void
+	 */
+	public static function release_lock() {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Named lock release.
+		$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', self::lock_name() ) );
+	}
+
+	/**
+	 * Run a callback while holding the capacity lock when a positive cap is set.
+	 *
+	 * @param callable $callback Callback that returns mixed.
+	 * @return mixed|\WP_Error Callback return, or WP_Error if lock unavailable.
+	 */
+	public static function with_lock( $callback ) {
+		if ( self::limit() < 1 ) {
+			return call_user_func( $callback );
+		}
+		if ( ! self::acquire_lock() ) {
+			return new WP_Error(
+				'wgrsvp_capacity_busy',
+				__( 'The guest list is busy. Please try again in a moment.', 'wedding-party-rsvp' )
+			);
+		}
+		try {
+			return call_user_func( $callback );
+		} finally {
+			self::release_lock();
+		}
+	}
+
+	/**
 	 * Resolve one guest. Id 0 is a row that is not stored yet.
 	 *
 	 * @param int    $guest_id  Guest id, or 0 for a new row.

@@ -1,0 +1,16 @@
+---
+description: Require contrast validation whenever creating or modifying any page, template, or frontend UI
+alwaysApply: true
+---
+
+# Contrast Validation Rule (Required on Every Page Create or Edit)
+
+Whenever you create or modify a WordPress page, Elementor template, shortcode layout, or frontend CSS:
+
+1. **Inspect the rendered DOM & actual CSS classes** — never assume a third-party widget or shortcode inherits theme colors. Plugins (Elementor, LandTech Extras `ltxe-*` / `ee-*`, Wedding RSVP `.wpr-*` / `.wgrsvp-*`) often ship inline or default light/dark styles that override theme rules.
+2. **Check every surface/text pair for WCAG AA contrast (at least 4.5:1 for body text, 3:1 for large headings/UI):**
+   - Cards, panels, and form containers (especially `.wpr-guest-card`, `.timeline-item__card`, `.ltxe-team-card`, `.ltxe-icon-box`, `.ltxe-cta`).
+   - Headings (`h1`–`h4`), body copy, `.description` / helper text, labels, placeholders, inputs/selects/textareas, and `<option>` elements.
+   - Buttons (default + `:hover` states), links, badges/avatar placeholders, and SVG icons inside colored nodes.
+3. **Never rely on guesswork class names** — fetch or inspect the live rendered HTML/CSS of the page after saving, confirm the exact class names, and fix any mismatched selectors or low-contrast defaults before reporting the page as done.
+4. **Report the contrast check** briefly in your response (what was checked and any overrides applied).
