@@ -1307,7 +1307,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 						'address'              => sanitize_textarea_field( wp_unslash( $data['address'] ?? '' ) ),
 					);
 
-					// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, PluginCheck.Security.DirectDB.UnescapedDBParameter -- RSVP row update; object cache bust above + clear_stats_cache() after batch.
+					// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- RSVP row update; object cache bust above + clear_stats_cache() after batch.
 					$upd = $wpdb->update(
 						$this->table_name,
 						$update_data,

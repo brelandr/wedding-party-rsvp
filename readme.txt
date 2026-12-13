@@ -249,6 +249,7 @@ Security release: household RSVP data and companion guest sessions now require t
 * **Security:** Event capacity accept/waitlist resolve runs under a DB named lock with the RSVP write path (web + mobile guest save).
 * **Perf:** Frontend RSVP CSS enqueues only on singular content that contains RSVP shortcodes/blocks (filterable force-load).
 * **Maint:** Regenerated `languages/wedding-party-rsvp.pot`; quarantined stale Dist zips under `Dist/archive/`.
+* **Maint:** Plugin Check — document intentional NoCaching on the public RSVP `$wpdb->update` path.
 
 = 8.5.10 =
 
