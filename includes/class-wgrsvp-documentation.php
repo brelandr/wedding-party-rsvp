@@ -107,6 +107,7 @@ class WGRSVP_Documentation {
 		echo '<h2 style="margin-top:0;">' . esc_html__( 'Contents', 'wedding-party-rsvp' ) . '</h2>';
 		echo '<ul style="margin:0;columns:2;column-gap:24px;">';
 		echo '<li><a href="#wgrsvp-help-setup-guide">' . esc_html__( 'Wedding setup guide', 'wedding-party-rsvp' ) . '</a></li>';
+		echo '<li><a href="#wgrsvp-help-users-access">' . esc_html__( 'Users & Access (partner invite)', 'wedding-party-rsvp' ) . '</a></li>';
 		echo '<li><a href="#wgrsvp-help-order-prints">' . esc_html__( 'Order prints (partners)', 'wedding-party-rsvp' ) . '</a></li>';
 		echo '<li><a href="#wgrsvp-help-gift-registries">' . esc_html__( 'Gift registry links (free)', 'wedding-party-rsvp' ) . '</a></li>';
 		echo '<li><a href="#wgrsvp-help-amazon">' . esc_html__( 'Amazon Associates (free)', 'wedding-party-rsvp' ) . '</a></li>';
@@ -119,6 +120,7 @@ class WGRSVP_Documentation {
 		echo '</ul></nav>';
 
 		self::render_setup_guide_help();
+		self::render_users_access_help();
 		self::render_order_prints_help();
 		self::render_free_gift_registries();
 		self::render_amazon();
@@ -152,10 +154,34 @@ class WGRSVP_Documentation {
 	 */
 	private static function render_setup_guide_help() {
 		echo '<h2 id="wgrsvp-help-setup-guide">' . esc_html__( 'Wedding setup guide', 'wedding-party-rsvp' ) . '</h2>';
-		echo '<p>' . esc_html__( 'Use Wedding RSVP → Setup guide for an ordered checklist that walks a coordinator through first-time setup (RSVP page, menus, guests, testing, and optional reminders).', 'wedding-party-rsvp' ) . '</p>';
+		echo '<p>' . esc_html__( 'Use Wedding RSVP → Setup guide for an ordered checklist that walks a coordinator through first-time setup (RSVP page, menus, guests, testing, optional Invite partner, and reminders).', 'wedding-party-rsvp' ) . '</p>';
 		echo '<p>' . esc_html__( 'When Wedding Party RSVP Pro is active, extra Pro steps (license, form wording, communications, registry hub, seating, mobile app, and more) appear in the same guide automatically.', 'wedding-party-rsvp' ) . '</p>';
 		if ( class_exists( 'WGRSVP_Setup_Guide', false ) ) {
 			echo '<p><a class="button button-primary" href="' . esc_url( WGRSVP_Setup_Guide::url() ) . '">' . esc_html__( 'Open setup guide', 'wedding-party-rsvp' ) . '</a></p>';
+		}
+	}
+
+	/**
+	 * Users & Access / Wedding Site Admin help.
+	 *
+	 * @return void
+	 */
+	private static function render_users_access_help() {
+		echo '<h2 id="wgrsvp-help-users-access">' . esc_html__( 'Users & Access (partner invite)', 'wedding-party-rsvp' ) . '</h2>';
+		echo '<p>' . esc_html__( 'Each person who manages the wedding should have their own login. Do not share one email and password between bride and groom.', 'wedding-party-rsvp' ) . '</p>';
+		echo '<h3>' . esc_html__( 'Wedding Site Admin', 'wedding-party-rsvp' ) . '</h3>';
+		echo '<p>' . esc_html__( 'The couple (and studio Owner/Manager on Studio-hosted sites) use the Wedding Site Admin role: full Wedding RSVP / Pro configuration, pages, and media. They cannot install plugins, switch WordPress themes, or run core updates. Change the look under Wedding RSVP → Wedding Style.', 'wedding-party-rsvp' ) . '</p>';
+		echo '<h3>' . esc_html__( 'Invite partner', 'wedding-party-rsvp' ) . '</h3>';
+		echo '<ol>';
+		echo '<li>' . esc_html__( 'Go to Wedding RSVP → Users & Access.', 'wedding-party-rsvp' ) . '</li>';
+		echo '<li>' . esc_html__( 'Enter the partner’s name and email (optionally mark bride / groom / partner).', 'wedding-party-rsvp' ) . '</li>';
+		echo '<li>' . esc_html__( 'Send the invite. They receive a one-time set-password email and become Wedding Site Admin on this site only.', 'wedding-party-rsvp' ) . '</li>';
+		echo '</ol>';
+		echo '<p class="description">' . esc_html__( 'Re-inviting the same email resends set-password and ensures the role. It never promotes anyone to a full WordPress administrator.', 'wedding-party-rsvp' ) . '</p>';
+		echo '<h3>' . esc_html__( 'Wedding Coordinator', 'wedding-party-rsvp' ) . '</h3>';
+		echo '<p>' . esc_html__( 'Planners who should help with guests and Wedding Style without full site settings use the Wedding Coordinator role (assign under Users, or invite from Studio).', 'wedding-party-rsvp' ) . '</p>';
+		if ( class_exists( 'WGRSVP_Partner_Invite', false ) ) {
+			echo '<p><a class="button button-secondary" href="' . esc_url( admin_url( 'admin.php?page=' . WGRSVP_Partner_Invite::PAGE_SLUG ) ) . '">' . esc_html__( 'Open Users & Access', 'wedding-party-rsvp' ) . '</a></p>';
 		}
 	}
 

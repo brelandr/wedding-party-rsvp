@@ -771,14 +771,56 @@ class WGRSVP_Setup_Guide {
 				},
 			),
 			array(
+				'id'            => 'invite_partner',
+				'group'         => 'optional',
+				'priority'      => 95,
+				'optional'      => true,
+				'title'         => __( 'Invite your partner', 'wedding-party-rsvp' ),
+				'summary'       => __( 'Give the other half of the couple their own Wedding Site Admin login (separate set-password email — no shared password).', 'wedding-party-rsvp' ),
+				'body'          => array(
+					__( 'Wedding Site Admin can configure the wedding (settings, guests, style) but cannot install plugins or change WordPress themes — use Wedding Style for templates.', 'wedding-party-rsvp' ),
+					__( 'Open Users & Access, enter their name and email, and send the invite. Re-sending the same email is safe.', 'wedding-party-rsvp' ),
+				),
+				'action_label'  => __( 'Users & Access', 'wedding-party-rsvp' ),
+				'action_url'    => admin_url(
+					'admin.php?page=' . ( class_exists( 'WGRSVP_Partner_Invite', false ) ? WGRSVP_Partner_Invite::PAGE_SLUG : 'wgrsvp-access' )
+				),
+				'auto_complete' => static function () {
+					if ( ! function_exists( 'get_users' ) || ! class_exists( 'WGRSVP_Site_Admin_Role', false ) ) {
+						return false;
+					}
+					$users = get_users(
+						array(
+							'role'   => WGRSVP_Site_Admin_Role::ROLE_SLUG,
+							'number' => 2,
+							'fields' => 'ID',
+						)
+					);
+					if ( count( $users ) >= 2 ) {
+						return true;
+					}
+					$meta_key   = class_exists( 'WGRSVP_Partner_Invite', false ) ? WGRSVP_Partner_Invite::META_KIND : 'wgrsvp_couple_seat';
+					$meta_users = get_users(
+						array(
+							'meta_key'     => $meta_key, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- guide completion check only.
+							'meta_compare' => 'EXISTS',
+							'number'       => 1,
+							'fields'       => 'ID',
+						)
+					);
+					return ! empty( $meta_users );
+				},
+			),
+			array(
 				'id'            => 'coordinator',
 				'group'         => 'optional',
 				'priority'      => 100,
 				'optional'      => true,
 				'title'         => __( 'Wedding Coordinator role', 'wedding-party-rsvp' ),
-				'summary'       => __( 'Optional WordPress role for planners who should manage guests without full site settings access.', 'wedding-party-rsvp' ),
+				'summary'       => __( 'Optional helper seat for planners: guest tools and Wedding Style, without full Wedding Site Admin access.', 'wedding-party-rsvp' ),
 				'body'          => array(
-					__( 'Assign the Wedding Coordinator role to a user under Users → Edit.', 'wedding-party-rsvp' ),
+					__( 'Use this for studio Coordinators — not for the couple. Couples and agency Owner/Manager should use Wedding Site Admin (Invite partner / Open site).', 'wedding-party-rsvp' ),
+					__( 'Assign the Wedding Coordinator role under Users → Edit, or invite a planner from Studio.', 'wedding-party-rsvp' ),
 				),
 				'action_label'  => __( 'Open Users', 'wedding-party-rsvp' ),
 				'action_url'    => admin_url( 'users.php' ),
