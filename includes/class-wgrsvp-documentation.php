@@ -170,7 +170,7 @@ class WGRSVP_Documentation {
 		echo '<h2 id="wgrsvp-help-users-access">' . esc_html__( 'Users & Access (partner invite)', 'wedding-party-rsvp' ) . '</h2>';
 		echo '<p>' . esc_html__( 'Each person who manages the wedding should have their own login. Do not share one email and password between bride and groom.', 'wedding-party-rsvp' ) . '</p>';
 		echo '<h3>' . esc_html__( 'Wedding Site Admin', 'wedding-party-rsvp' ) . '</h3>';
-		echo '<p>' . esc_html__( 'The couple (and studio Owner/Manager on Studio-hosted sites) use the Wedding Site Admin role: full Wedding RSVP / Pro configuration, pages, and media. They cannot install plugins, switch WordPress themes, or run core updates. Change the look under Wedding RSVP → Wedding Style.', 'wedding-party-rsvp' ) . '</p>';
+		echo '<p>' . esc_html__( 'The couple (and studio Owner/Manager on Studio-hosted sites) use the Wedding Site Admin role: full Wedding RSVP / Pro configuration, pages/posts (including Edit with Elementor), Appearance → Menus, and media. They cannot install plugins, switch WordPress themes, open the Customizer, or run core updates. Change the overall look under Wedding RSVP → Wedding Style.', 'wedding-party-rsvp' ) . '</p>';
 		echo '<h3>' . esc_html__( 'Invite partner', 'wedding-party-rsvp' ) . '</h3>';
 		echo '<ol>';
 		echo '<li>' . esc_html__( 'Go to Wedding RSVP → Users & Access.', 'wedding-party-rsvp' ) . '</li>';

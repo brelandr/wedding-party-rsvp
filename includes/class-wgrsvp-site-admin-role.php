@@ -42,7 +42,7 @@ if ( ! class_exists( 'WGRSVP_Site_Admin_Role' ) ) {
 				'edit_themes',
 				'delete_themes',
 				'update_themes',
-				'edit_theme_options',
+				// edit_theme_options is granted (Menus / Widgets) but Themes + Customizer stay blocked in UI.
 				'customize',
 				'update_core',
 				'edit_files',
@@ -66,16 +66,29 @@ if ( ! class_exists( 'WGRSVP_Site_Admin_Role' ) ) {
 			$caps = array(
 				'read'         => true,
 				'upload_files' => true,
-				// Content.
-				'edit_pages'             => true,
-				'edit_published_pages'   => true,
-				'publish_pages'          => true,
-				'delete_pages'           => true,
-				'delete_published_pages' => true,
-				'edit_posts'             => true,
-				'edit_published_posts'   => true,
-				'delete_posts'           => true,
-				'delete_published_posts' => true,
+				// Content — editor-level so packs/Elementor pages authored by others are editable.
+				'edit_pages'               => true,
+				'edit_others_pages'        => true,
+				'edit_published_pages'     => true,
+				'edit_private_pages'       => true,
+				'publish_pages'            => true,
+				'read_private_pages'       => true,
+				'delete_pages'             => true,
+				'delete_others_pages'      => true,
+				'delete_published_pages'   => true,
+				'delete_private_pages'     => true,
+				'edit_posts'               => true,
+				'edit_others_posts'        => true,
+				'edit_published_posts'     => true,
+				'edit_private_posts'       => true,
+				'publish_posts'            => true,
+				'read_private_posts'       => true,
+				'delete_posts'             => true,
+				'delete_others_posts'      => true,
+				'delete_published_posts'   => true,
+				'delete_private_posts'     => true,
+				// Appearance → Menus (and Widgets). Themes / Customizer remain stripped + blocked.
+				'edit_theme_options'       => true,
 				// Users (partner invite / staff).
 				'list_users'    => true,
 				'create_users'  => true,
@@ -139,7 +152,12 @@ if ( ! class_exists( 'WGRSVP_Site_Admin_Role' ) ) {
 		 */
 		public static function maybe_upgrade_role() {
 			$role = get_role( self::ROLE_SLUG );
-			if ( ! $role || ! $role->has_cap( self::CAP_MANAGE_WEDDING ) ) {
+			if (
+				! $role
+				|| ! $role->has_cap( self::CAP_MANAGE_WEDDING )
+				|| ! $role->has_cap( 'edit_others_pages' )
+				|| ! $role->has_cap( 'edit_theme_options' )
+			) {
 				self::sync_on_activation();
 			}
 		}
@@ -270,6 +288,7 @@ if ( ! class_exists( 'WGRSVP_Site_Admin_Role' ) ) {
 				return;
 			}
 			remove_menu_page( 'plugins.php' );
+			// Keep Appearance for Menus / Widgets; remove theme switching & Customizer.
 			remove_submenu_page( 'themes.php', 'themes.php' );
 			remove_submenu_page( 'themes.php', 'theme-editor.php' );
 			remove_submenu_page( 'themes.php', 'site-editor.php' );
