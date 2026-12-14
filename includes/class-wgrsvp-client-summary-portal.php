@@ -47,7 +47,7 @@ if ( ! class_exists( 'WGRSVP_Client_Summary_Portal' ) ) {
 				'wedding-rsvp-main',
 				__( 'Client summary link', 'wedding-party-rsvp' ),
 				__( 'Client summary', 'wedding-party-rsvp' ),
-				'manage_options',
+				'wgrsvp_manage_wedding',
 				self::ADMIN_SLUG,
 				array( __CLASS__, 'render_admin_page' )
 			);
@@ -107,7 +107,7 @@ if ( ! class_exists( 'WGRSVP_Client_Summary_Portal' ) ) {
 				wp_die( esc_html__( 'Security check failed.', 'wedding-party-rsvp' ), esc_html__( 'Error', 'wedding-party-rsvp' ), 403 );
 			}
 
-			if ( ! current_user_can( 'manage_options' ) ) {
+			if ( ! wgrsvp_user_can_manage_wedding() ) {
 				wp_die( esc_html__( 'You do not have permission to access this page.', 'wedding-party-rsvp' ), esc_html__( 'Error', 'wedding-party-rsvp' ), array( 'response' => 403 ) );
 			}
 
@@ -154,7 +154,7 @@ if ( ! class_exists( 'WGRSVP_Client_Summary_Portal' ) ) {
 		 * @return void
 		 */
 		public static function render_admin_page() {
-			if ( ! current_user_can( 'manage_options' ) ) {
+			if ( ! wgrsvp_user_can_manage_wedding() ) {
 				wp_die( esc_html__( 'You do not have permission to access this page.', 'wedding-party-rsvp' ) );
 			}
 

@@ -4,7 +4,7 @@ Tags: wedding, rsvp, guest list, wedding rsvp, meal choices
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 8.5.15
+Stable tag: 8.5.17
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -247,6 +247,15 @@ Documentation: credits security researcher kta1kri for the responsible disclosur
 Security release: household RSVP data and companion guest sessions now require the personal invite code from invitation links. Update promptly. Share full personal RSVP links with guests, not Party ID alone.
 
 == Changelog ==
+= 8.5.17 =
+
+* **Add:** Wedding Site Admin role (`wedding_site_admin` / `wgrsvp_manage_wedding`) for couples and agency Owner/Manager — full wedding config without plugins/themes/core.
+* **Add:** Users & Access → Invite partner (set-password email, second Wedding Site Admin seat).
+
+= 8.5.16 =
+
+* **Add:** Wedding Coordinators can open Wedding Style (templates / photos) via `wgrsvp_manage_wedding_style` + `upload_files`, without full Appearance access.
+
 = 8.5.15 =
 
 * **Fix:** ICS calendar end times must be after start; pack templates use `{{ics_dtstart}}` / `{{ics_dtend}}`.

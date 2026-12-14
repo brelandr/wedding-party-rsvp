@@ -102,7 +102,7 @@ if ( ! class_exists( 'WGRSVP_Vendor_Packet' ) ) {
 				self::parent_slug(),
 				__( 'Vendor & venue packet', 'wedding-party-rsvp' ),
 				__( 'Vendor & venue packet', 'wedding-party-rsvp' ),
-				'manage_options',
+				'wgrsvp_manage_wedding',
 				self::PAGE_SLUG,
 				array( __CLASS__, 'render_page' )
 			);
@@ -114,7 +114,7 @@ if ( ! class_exists( 'WGRSVP_Vendor_Packet' ) ) {
 		 * @return void
 		 */
 		public static function render_page() {
-			if ( ! current_user_can( 'manage_options' ) ) {
+			if ( ! wgrsvp_user_can_manage_wedding() ) {
 				wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'wedding-party-rsvp' ) );
 			}
 

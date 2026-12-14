@@ -363,7 +363,7 @@ if ( ! class_exists( 'WGRSVP_Ops_Center' ) ) {
 		 * @return void
 		 */
 		private static function render_nudge_now_box() {
-			if ( ! current_user_can( 'manage_options' ) || ! class_exists( 'WGRSVP_Deadline_Nudges' ) ) {
+			if ( ! wgrsvp_user_can_manage_wedding() || ! class_exists( 'WGRSVP_Deadline_Nudges' ) ) {
 				return;
 			}
 
@@ -413,7 +413,7 @@ if ( ! class_exists( 'WGRSVP_Ops_Center' ) ) {
 		 * @return void
 		 */
 		private static function render_drip_summary_box() {
-			if ( ! current_user_can( 'manage_options' ) || ! class_exists( 'WGRSVP_Drip', false ) ) {
+			if ( ! wgrsvp_user_can_manage_wedding() || ! class_exists( 'WGRSVP_Drip', false ) ) {
 				return;
 			}
 			$summary = WGRSVP_Drip::get_status_summary();
@@ -464,7 +464,7 @@ if ( ! class_exists( 'WGRSVP_Ops_Center' ) ) {
 			}
 
 			$dayof_base = add_query_arg( 'wgrsvp_ops_tab', 'dayof', $ops_url );
-			$can_mark   = current_user_can( 'manage_options' );
+			$can_mark   = wgrsvp_user_can_manage_wedding();
 
 			?>
 			<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" class="wgrsvp-ops-dayof-search">

@@ -24,6 +24,11 @@ if ( ! class_exists( 'WGRSVP_Coordinator_Role' ) ) {
 		const CAP_VIEW_GUEST_DASHBOARD = 'wgrsvp_view_guest_dashboard';
 
 		/**
+		 * Capability for Wedding Style (templates / hero photos) without full Appearance access.
+		 */
+		const CAP_MANAGE_WEDDING_STYLE = 'wgrsvp_manage_wedding_style';
+
+		/**
 		 * Create/update role and ensure administrators retain dashboard access.
 		 *
 		 * @return void
@@ -34,21 +39,34 @@ if ( ! class_exists( 'WGRSVP_Coordinator_Role' ) ) {
 					self::ROLE_SLUG,
 					__( 'Wedding Coordinator', 'wedding-party-rsvp' ),
 					array(
-						'read'                         => true,
-						self::CAP_VIEW_GUEST_DASHBOARD => true,
+						'read'                           => true,
+						'upload_files'                   => true,
+						self::CAP_VIEW_GUEST_DASHBOARD   => true,
+						self::CAP_MANAGE_WEDDING_STYLE   => true,
 					)
 				);
 			} else {
 				$coord = get_role( self::ROLE_SLUG );
 				if ( $coord ) {
 					$coord->add_cap( 'read' );
+					$coord->add_cap( 'upload_files' );
 					$coord->add_cap( self::CAP_VIEW_GUEST_DASHBOARD );
+					$coord->add_cap( self::CAP_MANAGE_WEDDING_STYLE );
 				}
 			}
 
 			$admin = get_role( 'administrator' );
-			if ( $admin && ! $admin->has_cap( self::CAP_VIEW_GUEST_DASHBOARD ) ) {
-				$admin->add_cap( self::CAP_VIEW_GUEST_DASHBOARD );
+			if ( $admin ) {
+				if ( ! $admin->has_cap( self::CAP_VIEW_GUEST_DASHBOARD ) ) {
+					$admin->add_cap( self::CAP_VIEW_GUEST_DASHBOARD );
+				}
+				if ( ! $admin->has_cap( self::CAP_MANAGE_WEDDING_STYLE ) ) {
+					$admin->add_cap( self::CAP_MANAGE_WEDDING_STYLE );
+				}
+			}
+
+			if ( class_exists( 'WGRSVP_Site_Admin_Role' ) ) {
+				WGRSVP_Site_Admin_Role::sync_on_activation();
 			}
 		}
 
@@ -74,9 +92,26 @@ if ( ! class_exists( 'WGRSVP_Coordinator_Role' ) ) {
 		public static function maybe_upgrade_role() {
 			$coord = get_role( self::ROLE_SLUG );
 			$admin = get_role( 'administrator' );
-			if ( ! $coord || ! $admin || ! $admin->has_cap( self::CAP_VIEW_GUEST_DASHBOARD ) ) {
+			if (
+				! $coord
+				|| ! $admin
+				|| ! $admin->has_cap( self::CAP_VIEW_GUEST_DASHBOARD )
+				|| ! $coord->has_cap( self::CAP_MANAGE_WEDDING_STYLE )
+				|| ! $coord->has_cap( 'upload_files' )
+			) {
 				self::sync_on_activation();
 			}
+		}
+
+		/**
+		 * Whether the current user may open Wedding Style (admins or coordinators with the style cap).
+		 *
+		 * @return bool
+		 */
+		public static function can_manage_wedding_style() {
+			return current_user_can( 'edit_theme_options' )
+				|| current_user_can( self::CAP_MANAGE_WEDDING_STYLE )
+				|| ( class_exists( 'WGRSVP_Site_Admin_Role' ) && current_user_can( WGRSVP_Site_Admin_Role::CAP_MANAGE_WEDDING ) );
 		}
 
 		/**
@@ -112,9 +147,16 @@ if ( ! class_exists( 'WGRSVP_Coordinator_Role' ) ) {
 		 * @return bool
 		 */
 		public static function is_coordinator_only() {
-			return is_user_logged_in()
-				&& current_user_can( self::CAP_VIEW_GUEST_DASHBOARD )
-				&& ! current_user_can( 'manage_options' );
+			if ( ! is_user_logged_in() || ! current_user_can( self::CAP_VIEW_GUEST_DASHBOARD ) ) {
+				return false;
+			}
+			if ( current_user_can( 'manage_options' ) ) {
+				return false;
+			}
+			if ( class_exists( 'WGRSVP_Site_Admin_Role' ) && current_user_can( WGRSVP_Site_Admin_Role::CAP_MANAGE_WEDDING ) ) {
+				return false;
+			}
+			return true;
 		}
 
 		/**
@@ -170,12 +212,22 @@ if ( ! class_exists( 'WGRSVP_Coordinator_Role' ) ) {
 				// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only routing.
 				$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
 				// phpcs:enable WordPress.Security.NonceVerification.Recommended
-				$allowed_pages = array( 'wedding-rsvp-main', 'wedding-rsvp-seating', 'wedding-rsvp-ops' );
+				$allowed_pages = array( 'wedding-rsvp-main', 'wedding-rsvp-seating', 'wedding-rsvp-ops', 'wsb-wedding-style' );
 				if ( in_array( $page, $allowed_pages, true ) ) {
 					return;
 				}
 				wp_safe_redirect( admin_url( 'admin.php?page=wedding-rsvp-main' ) );
 				exit;
+			}
+
+			// Allow Appearance → Wedding Style when registered for users who also have edit_theme_options.
+			if ( 'themes.php' === $pagenow ) {
+				// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only routing.
+				$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
+				// phpcs:enable WordPress.Security.NonceVerification.Recommended
+				if ( 'wsb-wedding-style' === $page && self::can_manage_wedding_style() ) {
+					return;
+				}
 			}
 
 			wp_safe_redirect( admin_url( 'admin.php?page=wedding-rsvp-main' ) );

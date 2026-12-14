@@ -111,7 +111,7 @@ class WGRSVP_Guestbook {
 			'wedding-rsvp-main',
 			__( 'Guestbook', 'wedding-party-rsvp' ),
 			__( 'Guestbook', 'wedding-party-rsvp' ),
-			'manage_options',
+			'wgrsvp_manage_wedding',
 			'wgrsvp-guestbook',
 			array( __CLASS__, 'render_admin_page' )
 		);
@@ -407,7 +407,7 @@ class WGRSVP_Guestbook {
 	 * @return void
 	 */
 	public static function handle_moderate() {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! wgrsvp_user_can_manage_wedding() ) {
 			wp_die( esc_html__( 'Unauthorized.', 'wedding-party-rsvp' ) );
 		}
 		if (
@@ -460,7 +460,7 @@ class WGRSVP_Guestbook {
 	 */
 	public static function render_admin_page() {
 		wgrsvp_require_admin_module_or_die( 'guestbook' );
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! wgrsvp_user_can_manage_wedding() ) {
 			return;
 		}
 		global $wpdb;

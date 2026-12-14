@@ -47,7 +47,7 @@ class WGRSVP_Mobile_Admin {
 			self::PARENT_SLUG,
 			__( 'Mobile App', 'wedding-party-rsvp' ),
 			__( 'Mobile App', 'wedding-party-rsvp' ),
-			'manage_options',
+			'wgrsvp_manage_wedding',
 			self::MENU_SLUG,
 			array( __CLASS__, 'render_page' )
 		);
@@ -59,7 +59,7 @@ class WGRSVP_Mobile_Admin {
 	 * @return void
 	 */
 	public static function render_page() {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! wgrsvp_user_can_manage_wedding() ) {
 			wp_die(
 				esc_html__( 'You do not have permission to view this page.', 'wedding-party-rsvp' ),
 				'',

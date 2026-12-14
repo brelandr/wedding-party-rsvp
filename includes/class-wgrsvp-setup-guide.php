@@ -74,7 +74,7 @@ class WGRSVP_Setup_Guide {
 			'wedding-rsvp-main',
 			__( 'Wedding setup', 'wedding-party-rsvp' ),
 			__( 'Setup guide', 'wedding-party-rsvp' ),
-			'manage_options',
+			'wgrsvp_manage_wedding',
 			self::PAGE_SLUG,
 			array( $this, 'render_page' )
 		);
@@ -169,7 +169,7 @@ class WGRSVP_Setup_Guide {
 			return;
 		}
 
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! wgrsvp_user_can_manage_wedding() ) {
 			return;
 		}
 
@@ -208,7 +208,7 @@ class WGRSVP_Setup_Guide {
 		if ( ! isset( $_GET['wgrsvp_dismiss_notice'] ) || 'setup_guide_banner' !== sanitize_key( wp_unslash( (string) $_GET['wgrsvp_dismiss_notice'] ) ) ) {
 			return;
 		}
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! wgrsvp_user_can_manage_wedding() ) {
 			return;
 		}
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -229,7 +229,7 @@ class WGRSVP_Setup_Guide {
 	 */
 	public function render_guest_list_banner( $can_manage_rsvp, $plugin ) {
 		unset( $plugin );
-		if ( ! $can_manage_rsvp || ! current_user_can( 'manage_options' ) ) {
+		if ( ! $can_manage_rsvp || ! wgrsvp_user_can_manage_wedding() ) {
 			return;
 		}
 		if ( get_option( self::OPT_GUIDE_DISMISSED, false ) ) {
@@ -304,7 +304,7 @@ class WGRSVP_Setup_Guide {
 	 * @return void
 	 */
 	public function render_page() {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! wgrsvp_user_can_manage_wedding() ) {
 			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'wedding-party-rsvp' ) );
 		}
 

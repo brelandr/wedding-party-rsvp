@@ -169,7 +169,7 @@ if ( ! class_exists( 'WGRSVP_Setup_Wizard' ) ) {
 			if ( defined( 'REST_REQUEST' ) && REST_REQUEST ) {
 				return;
 			}
-			if ( ! current_user_can( 'manage_options' ) ) {
+			if ( ! wgrsvp_user_can_manage_wedding() ) {
 				return;
 			}
 			if ( get_option( self::OPTION_DONE, '' ) ) {
@@ -221,7 +221,7 @@ if ( ! class_exists( 'WGRSVP_Setup_Wizard' ) ) {
 				null,
 				__( 'Wedding RSVP — Setup', 'wedding-party-rsvp' ),
 				'',
-				'manage_options',
+				'wgrsvp_manage_wedding',
 				self::PAGE_SLUG,
 				array( $this, 'render_wizard' )
 			);
@@ -243,7 +243,7 @@ if ( ! class_exists( 'WGRSVP_Setup_Wizard' ) ) {
 				if ( ! isset( $_GET['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), 'wgrsvp_skip_setup_wizard' ) ) {
 					return;
 				}
-				if ( ! current_user_can( 'manage_options' ) ) {
+				if ( ! wgrsvp_user_can_manage_wedding() ) {
 					return;
 				}
 				update_option( self::OPTION_DONE, '1', false );
@@ -254,7 +254,7 @@ if ( ! class_exists( 'WGRSVP_Setup_Wizard' ) ) {
 
 			if ( isset( $_POST['wgrsvp_wizard_step1_nonce'] ) ) {
 				check_admin_referer( 'wgrsvp_wizard_step1', 'wgrsvp_wizard_step1_nonce' );
-				if ( ! current_user_can( 'manage_options' ) ) {
+				if ( ! wgrsvp_user_can_manage_wedding() ) {
 					return;
 				}
 				if ( ! isset( $_POST['wgrsvp_wizard_step1'] ) ) {
@@ -284,7 +284,7 @@ if ( ! class_exists( 'WGRSVP_Setup_Wizard' ) ) {
 
 			if ( isset( $_POST['wgrsvp_wizard_step2_nonce'] ) ) {
 				check_admin_referer( 'wgrsvp_wizard_step2', 'wgrsvp_wizard_step2_nonce' );
-				if ( ! current_user_can( 'manage_options' ) ) {
+				if ( ! wgrsvp_user_can_manage_wedding() ) {
 					return;
 				}
 				if ( ! isset( $_POST['wgrsvp_wizard_create_page'] ) ) {
@@ -312,7 +312,7 @@ if ( ! class_exists( 'WGRSVP_Setup_Wizard' ) ) {
 
 			if ( isset( $_POST['wgrsvp_wizard_finish_nonce'] ) ) {
 				check_admin_referer( 'wgrsvp_wizard_finish', 'wgrsvp_wizard_finish_nonce' );
-				if ( ! current_user_can( 'manage_options' ) ) {
+				if ( ! wgrsvp_user_can_manage_wedding() ) {
 					return;
 				}
 				if ( ! isset( $_POST['wgrsvp_wizard_finish'] ) ) {
@@ -424,7 +424,7 @@ if ( ! class_exists( 'WGRSVP_Setup_Wizard' ) ) {
 		 * @return void
 		 */
 		public function render_wizard() {
-			if ( ! current_user_can( 'manage_options' ) ) {
+			if ( ! wgrsvp_user_can_manage_wedding() ) {
 				wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'wedding-party-rsvp' ) );
 			}
 

@@ -198,7 +198,7 @@ if ( ! class_exists( 'WGRSVP_Gifts_Report' ) ) {
 				wp_die( esc_html__( 'Security check failed.', 'wedding-party-rsvp' ), esc_html__( 'Error', 'wedding-party-rsvp' ), array( 'response' => 403 ) );
 			}
 
-			if ( ! current_user_can( 'manage_options' ) ) {
+			if ( ! wgrsvp_user_can_manage_wedding() ) {
 				wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'wedding-party-rsvp' ), esc_html__( 'Error', 'wedding-party-rsvp' ), array( 'response' => 403 ) );
 			}
 
@@ -288,7 +288,7 @@ if ( ! class_exists( 'WGRSVP_Gifts_Report' ) ) {
 				wp_die( esc_html__( 'Security check failed.', 'wedding-party-rsvp' ), esc_html__( 'Error', 'wedding-party-rsvp' ), array( 'response' => 403 ) );
 			}
 
-			if ( ! current_user_can( 'manage_options' ) ) {
+			if ( ! wgrsvp_user_can_manage_wedding() ) {
 				wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'wedding-party-rsvp' ), esc_html__( 'Error', 'wedding-party-rsvp' ), array( 'response' => 403 ) );
 			}
 
@@ -463,7 +463,7 @@ if ( ! class_exists( 'WGRSVP_Gifts_Report' ) ) {
 				wp_die( esc_html__( 'Security check failed.', 'wedding-party-rsvp' ), esc_html__( 'Error', 'wedding-party-rsvp' ), array( 'response' => 403 ) );
 			}
 
-			if ( ! current_user_can( 'manage_options' ) ) {
+			if ( ! wgrsvp_user_can_manage_wedding() ) {
 				wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'wedding-party-rsvp' ), esc_html__( 'Error', 'wedding-party-rsvp' ), array( 'response' => 403 ) );
 			}
 
@@ -536,7 +536,7 @@ if ( ! class_exists( 'WGRSVP_Gifts_Report' ) ) {
 				wp_die( esc_html__( 'Security check failed.', 'wedding-party-rsvp' ), esc_html__( 'Error', 'wedding-party-rsvp' ), array( 'response' => 403 ) );
 			}
 
-			if ( ! current_user_can( 'manage_options' ) ) {
+			if ( ! wgrsvp_user_can_manage_wedding() ) {
 				wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'wedding-party-rsvp' ), esc_html__( 'Error', 'wedding-party-rsvp' ), array( 'response' => 403 ) );
 			}
 
@@ -578,7 +578,7 @@ if ( ! class_exists( 'WGRSVP_Gifts_Report' ) ) {
 			$filter = self::current_filter();
 			$search = self::current_search();
 			$rows   = self::get_rows( $filter, $search );
-			$can_ed = current_user_can( 'manage_options' );
+			$can_ed = wgrsvp_user_can_manage_wedding();
 
 			$list_url  = admin_url( 'admin.php?page=' . self::PAGE_SLUG );
 			$print_url = wp_nonce_url(

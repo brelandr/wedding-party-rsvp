@@ -180,7 +180,7 @@ if ( ! class_exists( 'WGRSVP_Song_Requests' ) ) {
 					<?php submit_button( __( 'Apply', 'wedding-party-rsvp' ), 'secondary', '', false ); ?>
 				</form>
 
-				<?php if ( current_user_can( 'manage_options' ) ) : ?>
+				<?php if ( wgrsvp_user_can_manage_wedding() ) : ?>
 				<form method="post" style="margin:0 0 16px;">
 					<?php wp_nonce_field( 'wgrsvp_export_song_requests', 'wgrsvp_export_song_requests_nonce' ); ?>
 					<input type="hidden" name="wgrsvp_song_search" value="<?php echo esc_attr( $search ); ?>" />

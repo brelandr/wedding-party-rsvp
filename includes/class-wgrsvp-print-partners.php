@@ -200,7 +200,7 @@ class WGRSVP_Print_Partners {
 	 */
 	public static function render_guest_list_panel( $can_manage_rsvp, $plugin ) {
 		unset( $plugin );
-		if ( ! $can_manage_rsvp || ! current_user_can( 'manage_options' ) ) {
+		if ( ! $can_manage_rsvp || ! wgrsvp_user_can_manage_wedding() ) {
 			return;
 		}
 		self::render_panel();

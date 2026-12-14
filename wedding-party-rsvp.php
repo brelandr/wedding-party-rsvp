@@ -6,7 +6,7 @@
  *
  * Plugin Name: Wedding RSVP – Wedding Guest List, Meal Choices & RSVP Tracker
  * Description: Simple and secure RSVP system. Manage guest lists and adult meal choices.
- * Version: 8.5.15
+ * Version: 8.5.17
  * Author: Land Tech Web Designs, Corp
  * Author URI: https://landtechwebdesigns.com
  * Plugin URI: https://landtechwebdesigns.com/wedding-party-rsvp-wordpress-plugin/
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! defined( 'WGRSVP_VERSION' ) ) {
-	define( 'WGRSVP_VERSION', '8.5.15' );
+	define( 'WGRSVP_VERSION', '8.5.17' );
 }
 if ( ! defined( 'WGRSVP_PLUGIN_FILE' ) ) {
 	define( 'WGRSVP_PLUGIN_FILE', __FILE__ );
@@ -334,6 +334,8 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 			global $wpdb;
 			require_once plugin_dir_path( __FILE__ ) . 'includes/class-wgrsvp-capacity.php';
 			require_once plugin_dir_path( __FILE__ ) . 'includes/class-wgrsvp-coordinator-role.php';
+			require_once plugin_dir_path( __FILE__ ) . 'includes/class-wgrsvp-site-admin-role.php';
+			require_once plugin_dir_path( __FILE__ ) . 'includes/class-wgrsvp-partner-invite.php';
 			require_once plugin_dir_path( __FILE__ ) . 'includes/class-wgrsvp-setup-wizard.php';
 			require_once plugin_dir_path( __FILE__ ) . 'includes/class-wgrsvp-setup-guide.php';
 			require_once plugin_dir_path( __FILE__ ) . 'includes/class-wgrsvp-print-partners.php';
@@ -412,6 +414,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 
 			register_activation_hook( __FILE__, array( $this, 'activate_plugin' ) );
 			register_deactivation_hook( __FILE__, array( 'WGRSVP_Coordinator_Role', 'remove_on_deactivation' ) );
+			register_deactivation_hook( __FILE__, array( 'WGRSVP_Site_Admin_Role', 'remove_on_deactivation' ) );
 			register_deactivation_hook( __FILE__, array( $this, 'deactivate_deadline_nudges_cron' ) );
 			register_deactivation_hook( __FILE__, array( $this, 'deactivate_drip_cron' ) );
 
@@ -486,7 +489,12 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 			WGRSVP_Vendor_Packet::register_hooks();
 
 			WGRSVP_Coordinator_Role::init_hooks();
+			WGRSVP_Site_Admin_Role::init_hooks();
+			if ( class_exists( 'WGRSVP_Partner_Invite', false ) ) {
+				WGRSVP_Partner_Invite::init_hooks();
+			}
 			add_action( 'plugins_loaded', array( 'WGRSVP_Coordinator_Role', 'maybe_upgrade_role' ), 5 );
+			add_action( 'plugins_loaded', array( 'WGRSVP_Site_Admin_Role', 'maybe_upgrade_role' ), 6 );
 		}
 
 		/**
@@ -1701,7 +1709,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 					403
 				);
 			}
-			if ( ! current_user_can( 'manage_options' ) ) {
+			if ( ! wgrsvp_user_can_manage_wedding() ) {
 				wp_send_json_error(
 					array( 'message' => __( 'You do not have permission to preview imports.', 'wedding-party-rsvp' ) ),
 					403
@@ -1740,7 +1748,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 			if ( 'wedding-rsvp-main_page_wedding-rsvp-settings' !== $hook_suffix ) {
 				return;
 			}
-			if ( ! current_user_can( 'manage_options' ) ) {
+			if ( ! wgrsvp_user_can_manage_wedding() ) {
 				return;
 			}
 
@@ -1796,7 +1804,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 			if ( ! check_ajax_referer( 'wgrsvp_ai_wording', 'nonce', false ) ) {
 				wp_send_json_error( array( 'message' => __( 'Invalid security token.', 'wedding-party-rsvp' ) ), 403 );
 			}
-			if ( ! current_user_can( 'manage_options' ) ) {
+			if ( ! wgrsvp_user_can_manage_wedding() ) {
 				wp_send_json_error( array( 'message' => __( 'Permission denied.', 'wedding-party-rsvp' ) ), 403 );
 			}
 			if ( ! function_exists( 'wp_ai_client_prompt' ) ) {
@@ -2374,7 +2382,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 			// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only admin GET redirect; full query sanitized before redirect.
 			if ( ! empty( $_GET['page'] )
 				&& 'wedding-rsvp' === sanitize_key( wp_unslash( $_GET['page'] ) )
-				&& ( current_user_can( 'manage_options' ) || current_user_can( WGRSVP_Coordinator_Role::CAP_VIEW_GUEST_DASHBOARD ) )
+				&& ( wgrsvp_user_can_manage_wedding() || current_user_can( WGRSVP_Coordinator_Role::CAP_VIEW_GUEST_DASHBOARD ) )
 			) {
 				$new_query = array();
 				if ( ! empty( $_GET ) && is_array( $_GET ) ) {
@@ -2410,16 +2418,16 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 				add_submenu_page( 'wedding-rsvp-main', __( 'Guest table', 'wedding-party-rsvp' ), __( 'Guest table', 'wedding-party-rsvp' ), WGRSVP_Coordinator_Role::CAP_VIEW_GUEST_DASHBOARD, 'wedding-rsvp-guest-table', array( $this, 'admin_page_guest_dataviews' ) );
 			}
 			if ( wgrsvp_admin_module_enabled( 'menu_options' ) ) {
-				add_submenu_page( 'wedding-rsvp-main', __( 'Menu Options', 'wedding-party-rsvp' ), __( 'Menu Options', 'wedding-party-rsvp' ), 'manage_options', 'wedding-rsvp-menu', array( $this, 'admin_page_menu' ) );
+				add_submenu_page( 'wedding-rsvp-main', __(  'Menu Options', 'wedding-party-rsvp'  ), __(  'Menu Options', 'wedding-party-rsvp'  ), 'wgrsvp_manage_wedding', 'wedding-rsvp-menu', array( $this, 'admin_page_menu' ) );
 			}
 			if ( wgrsvp_admin_module_enabled( 'paste_guests' ) ) {
-				add_submenu_page( 'wedding-rsvp-main', __( 'Paste Guest List', 'wedding-party-rsvp' ), __( 'Paste Guest List', 'wedding-party-rsvp' ), 'manage_options', 'wedding-rsvp-paste-guests', array( $this, 'admin_page_paste_guest_list' ) );
+				add_submenu_page( 'wedding-rsvp-main', __(  'Paste Guest List', 'wedding-party-rsvp'  ), __(  'Paste Guest List', 'wedding-party-rsvp'  ), 'wgrsvp_manage_wedding', 'wedding-rsvp-paste-guests', array( $this, 'admin_page_paste_guest_list' ) );
 			}
 			if ( ! $this->wgrsvp_pro_owns_merged_settings_screen() ) {
-				add_submenu_page( 'wedding-rsvp-main', __( 'Settings', 'wedding-party-rsvp' ), __( 'Settings', 'wedding-party-rsvp' ), 'manage_options', 'wedding-rsvp-settings', array( $this, 'admin_page_settings' ) );
+				add_submenu_page( 'wedding-rsvp-main', __(  'Settings', 'wedding-party-rsvp'  ), __(  'Settings', 'wedding-party-rsvp'  ), 'wgrsvp_manage_wedding', 'wedding-rsvp-settings', array( $this, 'admin_page_settings' ) );
 			}
-			add_submenu_page( 'wedding-rsvp-main', __( 'Email Invites', 'wedding-party-rsvp' ), __( 'Email Invites', 'wedding-party-rsvp' ), 'manage_options', 'wedding-rsvp-email', array( $this, 'admin_page_email' ) );
-			add_submenu_page( 'wedding-rsvp-main', __( 'SMS Invites', 'wedding-party-rsvp' ), __( 'SMS Invites', 'wedding-party-rsvp' ), 'manage_options', 'wedding-rsvp-sms', array( $this, 'admin_page_sms' ) );
+			add_submenu_page( 'wedding-rsvp-main', __(  'Email Invites', 'wedding-party-rsvp'  ), __(  'Email Invites', 'wedding-party-rsvp'  ), 'wgrsvp_manage_wedding', 'wedding-rsvp-email', array( $this, 'admin_page_email' ) );
+			add_submenu_page( 'wedding-rsvp-main', __(  'SMS Invites', 'wedding-party-rsvp'  ), __(  'SMS Invites', 'wedding-party-rsvp'  ), 'wgrsvp_manage_wedding', 'wedding-rsvp-sms', array( $this, 'admin_page_sms' ) );
 		}
 
 		/**
@@ -2498,7 +2506,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 		 * @return void
 		 */
 		public function maybe_remove_redundant_comm_submenus() {
-			if ( ! current_user_can( 'manage_options' ) ) {
+			if ( ! wgrsvp_user_can_manage_wedding() ) {
 				return;
 			}
 			if ( ! $this->should_redirect_to_pro_communications_screen() ) {
@@ -2773,7 +2781,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 		 */
 		private function wgrsvp_may_use_pro_guest_list_comm_links() {
 			return (
-				current_user_can( 'manage_options' )
+				wgrsvp_user_can_manage_wedding()
 				&& wgrsvp_is_pro_plugin_active()
 				&& function_exists( 'wgrsvp_is_pro_license_effectively_valid' )
 				&& wgrsvp_is_pro_license_effectively_valid()
@@ -2839,7 +2847,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 			}
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nonce verified before reads and capability.
 			check_admin_referer( 'wgrsvp_dismiss_growth_notice', '_wpnonce' );
-			if ( ! current_user_can( 'manage_options' ) ) {
+			if ( ! wgrsvp_user_can_manage_wedding() ) {
 				wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'wedding-party-rsvp' ), esc_html__( 'Error', 'wedding-party-rsvp' ), array( 'response' => 403 ) );
 			}
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Parsed after nonce verification above.
@@ -2868,7 +2876,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 		 * @return void
 		 */
 		public function render_growth_admin_notices() {
-			if ( ! current_user_can( 'manage_options' ) ) {
+			if ( ! wgrsvp_user_can_manage_wedding() ) {
 				return;
 			}
 
@@ -2960,7 +2968,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 		 */
 		public function handle_save_guest_list_segment() {
 			check_admin_referer( 'wgrsvp_save_guest_list_segment', 'wgrsvp_save_guest_list_segment_nonce' );
-			if ( ! current_user_can( 'manage_options' ) ) {
+			if ( ! wgrsvp_user_can_manage_wedding() ) {
 				wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'wedding-party-rsvp' ) );
 			}
 
@@ -3009,7 +3017,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 				exit;
 			}
 			check_admin_referer( 'wgrsvp_delete_guest_list_segment_' . $id );
-			if ( ! current_user_can( 'manage_options' ) ) {
+			if ( ! wgrsvp_user_can_manage_wedding() ) {
 				wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'wedding-party-rsvp' ) );
 			}
 
@@ -3036,7 +3044,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 		 */
 		public function handle_dayof_arrival() {
 			check_admin_referer( 'wgrsvp_dayof_arrival', 'wgrsvp_dayof_arrival_nonce' );
-			if ( ! current_user_can( 'manage_options' ) ) {
+			if ( ! wgrsvp_user_can_manage_wedding() ) {
 				wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'wedding-party-rsvp' ) );
 			}
 
@@ -3179,7 +3187,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 		 * @return void
 		 */
 		public function maybe_register_dashboard_widget() {
-			if ( ! current_user_can( 'manage_options' ) ) {
+			if ( ! wgrsvp_user_can_manage_wedding() ) {
 				return;
 			}
 			if ( ! apply_filters( 'wgrsvp_register_dashboard_widget', true ) ) {
@@ -3420,7 +3428,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 			if ( 'wedding-rsvp-main_page_wedding-rsvp-paste-guests' !== $hook_suffix ) {
 				return;
 			}
-			if ( ! current_user_can( 'manage_options' ) ) {
+			if ( ! wgrsvp_user_can_manage_wedding() ) {
 				return;
 			}
 			wp_enqueue_script(
@@ -4121,7 +4129,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 		 * @return void
 		 */
 		public function admin_page_paste_guest_list() {
-			if ( ! current_user_can( 'manage_options' ) ) {
+			if ( ! wgrsvp_user_can_manage_wedding() ) {
 				wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'wedding-party-rsvp' ) );
 			}
 
@@ -4130,7 +4138,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 			$wgrsvp_paste_notice = array();
 			if ( isset( $_POST['wgrsvp_import_paste'], $_POST['wgrsvp_import_guests_nonce'] ) ) {
 				check_admin_referer( 'wgrsvp_import_guests', 'wgrsvp_import_guests_nonce' );
-				if ( ! current_user_can( 'manage_options' ) ) {
+				if ( ! wgrsvp_user_can_manage_wedding() ) {
 					wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'wedding-party-rsvp' ) );
 				}
 				wgrsvp_require_admin_module_or_die( 'paste_guests' );
@@ -4407,7 +4415,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 
 			$dataviews_build = $this->wgrsvp_dataviews_build_available();
 
-			$can_manage_rsvp = current_user_can( 'manage_options' );
+			$can_manage_rsvp = wgrsvp_user_can_manage_wedding();
 
 			if ( $can_manage_rsvp ) {
 				add_thickbox();
@@ -4424,7 +4432,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 
 			if ( $can_manage_rsvp && isset( $_POST['wgrsvp_import_guests_nonce'] ) ) {
 				check_admin_referer( 'wgrsvp_import_guests', 'wgrsvp_import_guests_nonce' );
-				if ( ! current_user_can( 'manage_options' ) ) {
+				if ( ! wgrsvp_user_can_manage_wedding() ) {
 					wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'wedding-party-rsvp' ) );
 				}
 				if ( isset( $_POST['wgrsvp_import_csv'] ) ) {
@@ -4660,7 +4668,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 					</div>
 				</div>
 
-				<?php if ( ! empty( $saved_guest_list_segments ) || ( current_user_can( 'manage_options' ) && $can_manage_rsvp ) ) : ?>
+				<?php if ( ! empty( $saved_guest_list_segments ) || ( wgrsvp_user_can_manage_wedding() && $can_manage_rsvp ) ) : ?>
 				<div style="background:#fff; border:1px solid #ccd0d4; padding:10px; margin-bottom:20px;">
 					<strong><?php esc_html_e( 'Saved filter shortcuts', 'wedding-party-rsvp' ); ?></strong>
 					<span class="description" style="margin-left:6px;"><?php esc_html_e( 'Personal quick links for your WordPress user.', 'wedding-party-rsvp' ); ?></span>
@@ -4692,7 +4700,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 							?>
 							<span style="display:inline-flex; align-items:center; gap:4px; background:#f6f7f7; border:1px solid #c3c4c7; border-radius:4px; padding:2px 8px;">
 								<a href="<?php echo esc_url( $seg_url ); ?>"><?php echo esc_html( (string) $seg_row['label'] ); ?></a>
-								<?php if ( current_user_can( 'manage_options' ) ) : ?>
+								<?php if ( wgrsvp_user_can_manage_wedding() ) : ?>
 									<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin.php?action=wgrsvp_delete_guest_list_segment&wgrsvp_seg_id=' . rawurlencode( $seg_id ) ), 'wgrsvp_delete_guest_list_segment_' . $seg_id ) ); ?>" aria-label="<?php esc_attr_e( 'Remove shortcut', 'wedding-party-rsvp' ); ?>" style="text-decoration:none; color:#b32d2e;">×</a>
 								<?php endif; ?>
 							</span>
@@ -4701,7 +4709,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 						?>
 					</div>
 					<?php endif; ?>
-					<?php if ( current_user_can( 'manage_options' ) && $can_manage_rsvp ) : ?>
+					<?php if ( wgrsvp_user_can_manage_wedding() && $can_manage_rsvp ) : ?>
 					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-top:12px; display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
 						<?php wp_nonce_field( 'wgrsvp_save_guest_list_segment', 'wgrsvp_save_guest_list_segment_nonce' ); ?>
 						<input type="hidden" name="action" value="wgrsvp_save_guest_list_segment">
@@ -4917,7 +4925,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 									</td>
 
 									<td class="wgrsvp-col-admin-notes">
-										<?php if ( wgrsvp_is_pro_plugin_active() && current_user_can( 'manage_options' ) ) : ?>
+										<?php if ( wgrsvp_is_pro_plugin_active() && wgrsvp_user_can_manage_wedding() ) : ?>
 											<?php
 											$pro_notes_url = wp_nonce_url( admin_url( 'admin.php?page=wedding-rsvp-edit&id=' . absint( $guest->id ) ), 'wpr_pro_view_edit_guest', 'wpr_pro_edit' ) . '#wpr-admin-notes';
 											$notes_title   = ! empty( $guest->admin_notes )
@@ -4975,7 +4983,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 										</div>
 									</td>
 									<td class="wgrsvp-col-admin-notes">
-										<?php if ( wgrsvp_is_pro_plugin_active() && current_user_can( 'manage_options' ) ) : ?>
+										<?php if ( wgrsvp_is_pro_plugin_active() && wgrsvp_user_can_manage_wedding() ) : ?>
 											<?php
 											$pro_notes_url = wp_nonce_url( admin_url( 'admin.php?page=wedding-rsvp-edit&id=' . absint( $guest->id ) ), 'wpr_pro_view_edit_guest', 'wpr_pro_edit' ) . '#wpr-admin-notes';
 											$notes_title   = ! empty( $guest->admin_notes )
@@ -5023,7 +5031,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 		 */
 		public function admin_page_settings() {
 			// Security: check user capabilities.
-			if ( ! current_user_can( 'manage_options' ) ) {
+			if ( ! wgrsvp_user_can_manage_wedding() ) {
 				wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'wedding-party-rsvp' ) );
 			}
 
@@ -5035,7 +5043,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 
 			if ( isset( $_POST['wgrsvp_save_admin_modules_nonce'] ) ) {
 				check_admin_referer( 'wgrsvp_save_admin_modules', 'wgrsvp_save_admin_modules_nonce' );
-				if ( ! current_user_can( 'manage_options' ) ) {
+				if ( ! wgrsvp_user_can_manage_wedding() ) {
 					wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'wedding-party-rsvp' ) );
 				}
 				if ( ! function_exists( 'wpr_pro_effective_license_is_valid' ) || ! wpr_pro_effective_license_is_valid() ) {
@@ -5053,7 +5061,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 
 			if ( isset( $_POST['wgrsvp_factory_reset_plugin_nonce'] ) ) {
 				check_admin_referer( 'wgrsvp_factory_reset_plugin', 'wgrsvp_factory_reset_plugin_nonce' );
-				if ( ! current_user_can( 'manage_options' ) ) {
+				if ( ! wgrsvp_user_can_manage_wedding() ) {
 					wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'wedding-party-rsvp' ) );
 				}
 				if ( isset( $_POST['wgrsvp_factory_reset'] ) ) {
@@ -5094,7 +5102,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 
 			if ( isset( $_POST['wgrsvp_save_general_settings_nonce'] ) ) {
 				check_admin_referer( 'wgrsvp_save_general_settings', 'wgrsvp_save_general_settings_nonce' );
-				if ( ! current_user_can( 'manage_options' ) ) {
+				if ( ! wgrsvp_user_can_manage_wedding() ) {
 					wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'wedding-party-rsvp' ) );
 				}
 				if ( isset( $_POST['wgrsvp_save_settings'] ) ) {
@@ -5558,7 +5566,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 		 */
 		public function admin_page_menu() {
 			// Security: check user capabilities.
-			if ( ! current_user_can( 'manage_options' ) ) {
+			if ( ! wgrsvp_user_can_manage_wedding() ) {
 				wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'wedding-party-rsvp' ) );
 			}
 
@@ -5566,7 +5574,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 
 			if ( isset( $_POST['wgrsvp_save_entree_menu_options_nonce'] ) ) {
 				check_admin_referer( 'wgrsvp_save_entree_menu_options', 'wgrsvp_save_entree_menu_options_nonce' );
-				if ( ! current_user_can( 'manage_options' ) ) {
+				if ( ! wgrsvp_user_can_manage_wedding() ) {
 					wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'wedding-party-rsvp' ) );
 				}
 				wgrsvp_require_admin_module_or_die( 'menu_options' );
@@ -5678,7 +5686,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 
 			if ( isset( $_POST['wgrsvp_add_guest'] ) ) {
 				check_admin_referer( 'wgrsvp_add_guest', 'wgrsvp_add_guest' );
-				if ( ! current_user_can( 'manage_options' ) ) {
+				if ( ! wgrsvp_user_can_manage_wedding() ) {
 					wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'wedding-party-rsvp' ) );
 				}
 				wp_cache_delete( 'wgrsvp_query_writes', 'wgrsvp_queries' );
@@ -5711,7 +5719,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 
 			if ( isset( $_POST['wgrsvp_edit_guest'] ) ) {
 				check_admin_referer( 'wgrsvp_edit_guest', 'wgrsvp_edit_guest' );
-				if ( ! current_user_can( 'manage_options' ) ) {
+				if ( ! wgrsvp_user_can_manage_wedding() ) {
 					wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'wedding-party-rsvp' ) );
 				}
 				wp_cache_delete( 'wgrsvp_query_writes', 'wgrsvp_queries' );
@@ -5799,7 +5807,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 
 			if ( isset( $_POST['wgrsvp_seed_demo'] ) ) {
 				check_admin_referer( 'wgrsvp_seed_demo', 'wgrsvp_seed_demo' );
-				if ( ! current_user_can( 'manage_options' ) ) {
+				if ( ! wgrsvp_user_can_manage_wedding() ) {
 					wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'wedding-party-rsvp' ) );
 				}
 				wp_cache_delete( 'wgrsvp_query_writes', 'wgrsvp_queries' );
@@ -5863,7 +5871,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 				return;
 			}
 			check_admin_referer( 'wgrsvp_export_guest_list', 'wgrsvp_export_guest_list_nonce' );
-			if ( ! current_user_can( 'manage_options' ) ) {
+			if ( ! wgrsvp_user_can_manage_wedding() ) {
 				wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'wedding-party-rsvp' ) );
 			}
 
@@ -5943,7 +5951,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 				return;
 			}
 			check_admin_referer( 'wgrsvp_export_guest_list', 'wgrsvp_export_guest_list_nonce' );
-			if ( ! current_user_can( 'manage_options' ) ) {
+			if ( ! wgrsvp_user_can_manage_wedding() ) {
 				wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'wedding-party-rsvp' ) );
 			}
 
@@ -6010,7 +6018,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 				return;
 			}
 			check_admin_referer( 'wgrsvp_export_guest_list', 'wgrsvp_export_guest_list_nonce' );
-			if ( ! current_user_can( 'manage_options' ) ) {
+			if ( ! wgrsvp_user_can_manage_wedding() ) {
 				wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'wedding-party-rsvp' ) );
 			}
 
@@ -6029,7 +6037,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 				return;
 			}
 			check_admin_referer( 'wgrsvp_export_guest_list', 'wgrsvp_export_guest_list_nonce' );
-			if ( ! current_user_can( 'manage_options' ) ) {
+			if ( ! wgrsvp_user_can_manage_wedding() ) {
 				wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'wedding-party-rsvp' ) );
 			}
 			$guests = $this->wgrsvp_get_guest_rows_for_list_export_from_post();
@@ -6048,7 +6056,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 				return;
 			}
 			check_admin_referer( 'wgrsvp_export_guest_list', 'wgrsvp_export_guest_list_nonce' );
-			if ( ! current_user_can( 'manage_options' ) ) {
+			if ( ! wgrsvp_user_can_manage_wedding() ) {
 				wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'wedding-party-rsvp' ) );
 			}
 			$guests = $this->wgrsvp_get_guest_rows_for_list_export_from_post();
@@ -6067,7 +6075,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 				return;
 			}
 			check_admin_referer( 'wgrsvp_export_guest_list', 'wgrsvp_export_guest_list_nonce' );
-			if ( ! current_user_can( 'manage_options' ) ) {
+			if ( ! wgrsvp_user_can_manage_wedding() ) {
 				wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'wedding-party-rsvp' ) );
 			}
 			$guests = $this->wgrsvp_get_guest_rows_for_list_export_from_post();
@@ -6086,7 +6094,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 				return;
 			}
 			check_admin_referer( 'wgrsvp_export_guest_list', 'wgrsvp_export_guest_list_nonce' );
-			if ( ! current_user_can( 'manage_options' ) ) {
+			if ( ! wgrsvp_user_can_manage_wedding() ) {
 				wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'wedding-party-rsvp' ) );
 			}
 			$guests = $this->wgrsvp_get_guest_rows_for_list_export_from_post();
@@ -6105,7 +6113,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 				return;
 			}
 			check_admin_referer( 'wgrsvp_export_guest_list', 'wgrsvp_export_guest_list_nonce' );
-			if ( ! current_user_can( 'manage_options' ) ) {
+			if ( ! wgrsvp_user_can_manage_wedding() ) {
 				wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'wedding-party-rsvp' ) );
 			}
 			$guests = $this->wgrsvp_get_guest_rows_for_list_export_from_post();
@@ -6170,7 +6178,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 		 * @return array{0:string,1:string} Notice type (success|error) and message.
 		 */
 		private function handle_paste_import() {
-			if ( ! current_user_can( 'manage_options' ) ) {
+			if ( ! wgrsvp_user_can_manage_wedding() ) {
 				return array(
 					'error',
 					__( 'You do not have sufficient permissions to import guests.', 'wedding-party-rsvp' ),
@@ -6751,7 +6759,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 		 * @return void
 		 */
 		public function admin_page_email() {
-			if ( ! current_user_can( 'manage_options' ) ) {
+			if ( ! wgrsvp_user_can_manage_wedding() ) {
 				wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'wedding-party-rsvp' ) );
 			}
 			if ( $this->should_redirect_to_pro_communications_screen() ) {
@@ -6798,7 +6806,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 		 * @return void
 		 */
 		public function admin_page_sms() {
-			if ( ! current_user_can( 'manage_options' ) ) {
+			if ( ! wgrsvp_user_can_manage_wedding() ) {
 				wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'wedding-party-rsvp' ) );
 			}
 			if ( $this->should_redirect_to_pro_communications_screen() ) {

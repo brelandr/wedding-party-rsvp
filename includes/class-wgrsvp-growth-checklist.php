@@ -64,7 +64,7 @@ if ( ! class_exists( 'WGRSVP_Growth_Checklist' ) ) {
 				return;
 			}
 
-			if ( ! current_user_can( 'manage_options' ) ) {
+			if ( ! wgrsvp_user_can_manage_wedding() ) {
 				return;
 			}
 

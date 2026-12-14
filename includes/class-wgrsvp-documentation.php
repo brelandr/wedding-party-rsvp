@@ -63,7 +63,7 @@ class WGRSVP_Documentation {
 			'wedding-rsvp-main',
 			__( 'Help & Documentation', 'wedding-party-rsvp' ),
 			__( 'Help', 'wedding-party-rsvp' ),
-			'manage_options',
+			'wgrsvp_manage_wedding',
 			self::PAGE_SLUG,
 			array( __CLASS__, 'render_page' )
 		);
@@ -75,7 +75,7 @@ class WGRSVP_Documentation {
 	 * @return void
 	 */
 	public static function render_page() {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! wgrsvp_user_can_manage_wedding() ) {
 			wp_die( esc_html__( 'Sorry, you are not allowed to access this page.', 'wedding-party-rsvp' ) );
 		}
 
