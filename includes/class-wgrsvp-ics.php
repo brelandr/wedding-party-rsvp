@@ -225,7 +225,11 @@ if ( ! class_exists( 'WGRSVP_ICS' ) ) {
 						$end_local = date_create_immutable( $end_raw, $tz );
 					}
 					if ( false !== $end_local ) {
-						return array( $start_utc, $end_local->setTimezone( new DateTimeZone( 'UTC' ) ) );
+						$end_utc = $end_local->setTimezone( new DateTimeZone( 'UTC' ) );
+						// Invalid ICS when end is before/equal start — fall back to +2h.
+						if ( $end_utc > $start_utc ) {
+							return array( $start_utc, $end_utc );
+						}
 					}
 				} catch ( \Exception $e ) {
 					// Fall through to default duration.

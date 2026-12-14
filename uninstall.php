@@ -45,5 +45,6 @@ delete_option( 'wgrsvp_wedding_partner_2' );
 delete_option( 'wgrsvp_wedding_city' );
 delete_option( 'wgrsvp_wedding_state' );
 delete_option( 'wgrsvp_wedding_zip' );
+delete_option( 'wgrsvp_planner_export_audit' );
 
 wp_clear_scheduled_hook( 'wgrsvp_drip_tick' );

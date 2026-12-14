@@ -4,7 +4,7 @@ Tags: wedding, rsvp, guest list, wedding rsvp, meal choices
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 8.5.12
+Stable tag: 8.5.15
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -247,6 +247,19 @@ Documentation: credits security researcher kta1kri for the responsible disclosur
 Security release: household RSVP data and companion guest sessions now require the personal invite code from invitation links. Update promptly. Share full personal RSVP links with guests, not Party ID alone.
 
 == Changelog ==
+= 8.5.15 =
+
+* **Fix:** ICS calendar end times must be after start; pack templates use `{{ics_dtstart}}` / `{{ics_dtend}}`.
+* **Add:** Planner export consumes prior-site HMAC secrets during SSO rotation rollout.
+
+= 8.5.14 =
+
+* **Add:** Planner export check-in now streams the same desk PDF as admin (`WGRSVP_Checkin_PDF`); consume audit option + `wgrsvp_planner_export_consumed` action (no guest PII).
+
+= 8.5.13 =
+
+* **Add:** One-time HMAC planner export stream (`?wsb_export=`) for the Wedding Site Builder studio console — guests/meals/dietary/check-in CSV, single-use, never stored on the hub.
+
 = 8.5.12 =
 
 * **Maint:** Regenerated `languages/wedding-party-rsvp.pot` excluding `svn-checkout/`, `Dist/`, and tests (was ~2.8 MB from tag history).

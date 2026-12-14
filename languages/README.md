@@ -9,13 +9,16 @@ From the **plugin root** (parent of this folder), with [WP-CLI i18n](https://mak
 ```bash
 wp i18n make-pot . languages/wedding-party-rsvp.pot \
   --domain=wedding-party-rsvp \
-  --exclude=node_modules,vendor,build,assets/blueprints
+  --exclude=node_modules,vendor,build,assets/blueprints,svn-checkout,Dist,tests,.git
 ```
 
 Or use the npm script (same command):
 
 ```bash
 npm run i18n:make-pot
+```
+
+Do **not** run make-pot over `svn-checkout/` — that tree duplicates historical tags and bloats the POT (and the release zip) by megabytes.
 ```
 
 ## JavaScript JSON translations

@@ -6,7 +6,7 @@
  *
  * Plugin Name: Wedding RSVP – Wedding Guest List, Meal Choices & RSVP Tracker
  * Description: Simple and secure RSVP system. Manage guest lists and adult meal choices.
- * Version: 8.5.11
+ * Version: 8.5.15
  * Author: Land Tech Web Designs, Corp
  * Author URI: https://landtechwebdesigns.com
  * Plugin URI: https://landtechwebdesigns.com/wedding-party-rsvp-wordpress-plugin/
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! defined( 'WGRSVP_VERSION' ) ) {
-	define( 'WGRSVP_VERSION', '8.5.11' );
+	define( 'WGRSVP_VERSION', '8.5.15' );
 }
 if ( ! defined( 'WGRSVP_PLUGIN_FILE' ) ) {
 	define( 'WGRSVP_PLUGIN_FILE', __FILE__ );
@@ -350,6 +350,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 			require_once plugin_dir_path( __FILE__ ) . 'includes/class-wgrsvp-drip.php';
 			require_once plugin_dir_path( __FILE__ ) . 'includes/class-wgrsvp-caterer-portal.php';
 			require_once plugin_dir_path( __FILE__ ) . 'includes/class-wgrsvp-client-summary-portal.php';
+			require_once plugin_dir_path( __FILE__ ) . 'includes/class-wgrsvp-planner-export.php';
 			require_once plugin_dir_path( __FILE__ ) . 'includes/class-wgrsvp-ops-center.php';
 			require_once plugin_dir_path( __FILE__ ) . 'includes/class-wgrsvp-audit-trail.php';
 			require_once plugin_dir_path( __FILE__ ) . 'includes/class-wgrsvp-growth-checklist.php';
@@ -387,6 +388,9 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 			}
 			if ( class_exists( 'WGRSVP_Client_Summary_Portal', false ) ) {
 				WGRSVP_Client_Summary_Portal::register_hooks();
+			}
+			if ( class_exists( 'WGRSVP_Planner_Export', false ) ) {
+				WGRSVP_Planner_Export::init();
 			}
 			if ( class_exists( 'WGRSVP_Ops_Center', false ) ) {
 				WGRSVP_Ops_Center::register_hooks();

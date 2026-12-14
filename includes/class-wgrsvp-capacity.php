@@ -109,7 +109,8 @@ class WGRSVP_Capacity {
 	 * @return string
 	 */
 	private static function lock_name() {
-		return 'wgrsvp_event_capacity';
+		$blog_id = function_exists( 'get_current_blog_id' ) ? (int) get_current_blog_id() : 0;
+		return 'wgrsvp_event_capacity_' . max( 0, $blog_id );
 	}
 
 	/**
