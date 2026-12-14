@@ -4,7 +4,7 @@ Tags: wedding, rsvp, guest list, wedding rsvp, meal choices
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 8.5.11
+Stable tag: 8.5.12
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -72,7 +72,7 @@ Mobile Friendly: Fully responsive Admin Dashboard.
 
 Companion Mobile Apps: **Wedding RSVP Companion** for iOS and Android connects to this plugin via **Wedding RSVP → Mobile App**—no Pro license and no separate app subscription. Coordinators use Sign in on website; guests use their Party ID. [Apple App Store](https://apps.apple.com/us/app/wedding-rsvp-companion/id6797964225) and [Google Play](https://play.google.com/store/apps/details?id=pro.weddingrsvp.companion). With Pro, guests can upload photos they took during the event.
 
-Security: Built with WordPress best practices for data sanitization and escaping.
+Security: Built with WordPress best practices for data sanitization and escaping. Report vulnerabilities: https://weddingrsvp.pro/security/
 
 **Admin menu visibility:** On **Wedding RSVP → Settings**, administrators can turn individual tools on or off (paste import, menu editor, gifts/thank-you, client summary, vendor packet, follow-up & day-of, caterer portal, audit log, and more) for a cleaner wp-admin. Pro sites use Pro’s module settings when licensed.
 
@@ -231,6 +231,9 @@ This plugin bundles **FPDF** (version 1.86, © Olivier Plathey) under `includes/
 
 == Upgrade Notice ==
 
+= 8.5.12 =
+Translation template regenerated without svn-checkout bloat; capacity lock is blog-prefixed for multisite.
+
 = 8.5.11 =
 Event capacity resolve/write is atomic under load; frontend CSS loads only on RSVP pages; translation template refreshed.
 
@@ -244,6 +247,11 @@ Documentation: credits security researcher kta1kri for the responsible disclosur
 Security release: household RSVP data and companion guest sessions now require the personal invite code from invitation links. Update promptly. Share full personal RSVP links with guests, not Party ID alone.
 
 == Changelog ==
+= 8.5.12 =
+
+* **Maint:** Regenerated `languages/wedding-party-rsvp.pot` excluding `svn-checkout/`, `Dist/`, and tests (was ~2.8 MB from tag history).
+* **Fix:** Capacity `GET_LOCK` name includes `get_current_blog_id()` so Multisite sites do not serialize each other.
+
 = 8.5.11 =
 
 * **Security:** Event capacity accept/waitlist resolve runs under a DB named lock with the RSVP write path (web + mobile guest save).
