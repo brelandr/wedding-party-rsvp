@@ -204,6 +204,9 @@ if ( ! class_exists( 'WGRSVP_Site_Admin_Role' ) ) {
 		/**
 		 * Roles a Wedding Site Admin may assign when creating/editing users.
 		 *
+		 * Excludes author/editor — those hold unfiltered_html on single-site WP and
+		 * would let a site admin escalate past their own posting boundary.
+		 *
 		 * @return string[]
 		 */
 		public static function assignable_roles() {
@@ -212,8 +215,6 @@ if ( ! class_exists( 'WGRSVP_Site_Admin_Role' ) ) {
 				WGRSVP_Coordinator_Role::ROLE_SLUG,
 				'subscriber',
 				'contributor',
-				'author',
-				'editor',
 			);
 		}
 
@@ -244,23 +245,55 @@ if ( ! class_exists( 'WGRSVP_Site_Admin_Role' ) ) {
 				return $caps;
 			}
 			$user = get_userdata( $user_id );
-			if ( ! $user || ! in_array( self::ROLE_SLUG, (array) $user->roles, true ) ) {
+			if ( ! $user ) {
+				return $caps;
+			}
+			// Full administrators (including dual-role admin + wedding_site_admin) stay unrestricted.
+			// Do NOT call user_can(…, 'manage_options') here — that re-enters map_meta_cap and OOMs.
+			if ( in_array( 'administrator', (array) $user->roles, true )
+				|| ! empty( $user->allcaps['manage_options'] ) ) {
+				return $caps;
+			}
+			if ( ! in_array( self::ROLE_SLUG, (array) $user->roles, true ) ) {
 				return $caps;
 			}
 			if ( in_array( $cap, self::denied_caps(), true ) ) {
 				return array( 'do_not_allow' );
 			}
-			// Block promoting or editing raw administrators.
+			// Block promoting/editing administrators or anyone outside the assignable set.
 			if ( in_array( $cap, array( 'edit_user', 'delete_user', 'remove_user', 'promote_user' ), true ) ) {
 				$target_id = isset( $args[0] ) ? absint( $args[0] ) : 0;
-				if ( $target_id > 0 ) {
+				if ( $target_id > 0 && $target_id !== $user_id ) {
 					$target = get_userdata( $target_id );
-					if ( $target && in_array( 'administrator', (array) $target->roles, true ) ) {
+					if ( $target && ! self::target_roles_are_assignable( (array) $target->roles ) ) {
 						return array( 'do_not_allow' );
 					}
 				}
 			}
 			return $caps;
+		}
+
+		/**
+		 * True when every role on the target is in the site-admin assignable list
+		 * (or the target has no roles yet — new users).
+		 *
+		 * @param string[] $roles Role slugs.
+		 */
+		public static function target_roles_are_assignable( array $roles ): bool {
+			$roles = array_values( array_filter( array_map( 'strval', $roles ) ) );
+			if ( empty( $roles ) ) {
+				return true;
+			}
+			if ( in_array( 'administrator', $roles, true ) ) {
+				return false;
+			}
+			$allowed = array_fill_keys( self::assignable_roles(), true );
+			foreach ( $roles as $slug ) {
+				if ( ! isset( $allowed[ $slug ] ) ) {
+					return false;
+				}
+			}
+			return true;
 		}
 
 		/**

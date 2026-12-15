@@ -187,7 +187,8 @@ if ( ! class_exists( 'WGRSVP_Partner_Invite' ) ) {
 
 			// phpcs:disable WordPress.Security.NonceVerification.Recommended
 			$notice = isset( $_GET['wgrsvp_notice'] ) ? sanitize_key( wp_unslash( (string) $_GET['wgrsvp_notice'] ) ) : '';
-			$msg    = isset( $_GET['wgrsvp_msg'] ) ? sanitize_text_field( rawurldecode( wp_unslash( (string) $_GET['wgrsvp_msg'] ) ) ) : '';
+			$msg    = isset( $_GET['wgrsvp_msg'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['wgrsvp_msg'] ) ) : '';
+			$msg    = rawurldecode( $msg );
 			// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 			$admins = get_users(

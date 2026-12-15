@@ -4,7 +4,7 @@ Tags: wedding, rsvp, guest list, wedding rsvp, meal choices
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 8.5.19
+Stable tag: 8.5.20
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -231,6 +231,9 @@ This plugin bundles **FPDF** (version 1.86, © Olivier Plathey) under `includes/
 
 == Upgrade Notice ==
 
+= 8.5.20 =
+Security: Wedding Site Admin cannot assign or edit Editor/Author accounts. Site admins can edit others’ pages and Menus; Themes/Customizer stay blocked.
+
 = 8.5.12 =
 Translation template regenerated without svn-checkout bloat; capacity lock is blog-prefixed for multisite.
 
@@ -247,9 +250,14 @@ Documentation: credits security researcher kta1kri for the responsible disclosur
 Security release: household RSVP data and companion guest sessions now require the personal invite code from invitation links. Update promptly. Share full personal RSVP links with guests, not Party ID alone.
 
 == Changelog ==
+= 8.5.20 =
+
+* **Security:** Wedding Site Admin can no longer assign or edit Editor/Author accounts (blocks unfiltered_html escalation). Assignable roles: site admin, coordinator, subscriber, contributor. Full administrators (including dual-role admin + site admin) are not restricted by these gates.
+* **Fix:** Wedding Site Admin can edit others’ pages/posts (Elementor + block editor) and use Appearance → Menus; Themes/Customizer stay blocked.
+
 = 8.5.19 =
 
-* **Fix:** Wedding Site Admin can edit others’ pages/posts (Elementor + block editor) and use Appearance → Menus; Themes/Customizer stay blocked.
+* **Fix:** Wedding Site Admin can edit pack pages and Appearance → Menus (capability map for Elementor/block editor).
 
 = 8.5.18 =
 
