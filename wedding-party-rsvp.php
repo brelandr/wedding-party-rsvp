@@ -6,7 +6,7 @@
  *
  * Plugin Name: Wedding RSVP – Wedding Guest List, Meal Choices & RSVP Tracker
  * Description: Simple and secure RSVP system. Manage guest lists and adult meal choices.
- * Version: 8.5.20
+ * Version: 8.5.21
  * Author: Land Tech Web Designs, Corp
  * Author URI: https://landtechwebdesigns.com
  * Plugin URI: https://landtechwebdesigns.com/wedding-party-rsvp-wordpress-plugin/
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! defined( 'WGRSVP_VERSION' ) ) {
-	define( 'WGRSVP_VERSION', '8.5.20' );
+	define( 'WGRSVP_VERSION', '8.5.21' );
 }
 if ( ! defined( 'WGRSVP_PLUGIN_FILE' ) ) {
 	define( 'WGRSVP_PLUGIN_FILE', __FILE__ );
@@ -3425,7 +3425,18 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 		 * @return void
 		 */
 		public function maybe_enqueue_paste_import_script( $hook_suffix ) {
-			if ( 'wedding-rsvp-main_page_wedding-rsvp-paste-guests' !== $hook_suffix ) {
+			// Menu title "Wedding RSVP" → hook wedding-rsvp_page_* (not wedding-rsvp-main_page_*).
+			$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only admin page gate.
+			$on_paste_page = ( 'wedding-rsvp-paste-guests' === $page )
+				|| in_array(
+					$hook_suffix,
+					array(
+						'wedding-rsvp_page_wedding-rsvp-paste-guests',
+						'wedding-rsvp-main_page_wedding-rsvp-paste-guests',
+					),
+					true
+				);
+			if ( ! $on_paste_page ) {
 				return;
 			}
 			if ( ! wgrsvp_user_can_manage_wedding() ) {
@@ -3435,7 +3446,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 				'wgrsvp-paste-import',
 				plugins_url( 'assets/js/wgrsvp-paste-import.js', __FILE__ ),
 				array(),
-				'8.0.8',
+				WGRSVP_VERSION,
 				true
 			);
 			wgrsvp_set_script_translations( 'wgrsvp-paste-import' );
