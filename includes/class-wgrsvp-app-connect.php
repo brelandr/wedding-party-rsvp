@@ -354,15 +354,15 @@ class WGRSVP_App_Connect {
 		// The app may send an already-encoded value.
 		$url = rawurldecode( $url );
 
-		// Strip anything that could break out of an HTML attribute or add a second scheme.
-		$url = preg_replace( '#[^A-Za-z0-9:/?&=._~%+@\-]#', '', $url );
-		if ( ! is_string( $url ) || '' === $url ) {
+		// A caller-supplied query or fragment can put an extra site= ahead of the real one.
+		if ( false !== strpos( $url, '?' ) || false !== strpos( $url, '#' ) ) {
 			return '';
 		}
-
-		// Companion custom scheme, or an Expo Go / dev-client URL such as exp://192.168.0.10:8081/--/auth.
-		if ( preg_match( '#^wprsvp://#i', $url ) || preg_match( '#^exps?://#i', $url ) ) {
-			return $url;
+		if ( preg_match( '#^wprsvp://auth/?$#i', $url ) ) {
+			return 'wprsvp://auth';
+		}
+		if ( preg_match( '#^exps?://[A-Za-z0-9._~:-]+(?:/[A-Za-z0-9._~:-]+)*/--/auth/?$#', $url ) ) {
+			return rtrim( $url, '/' );
 		}
 
 		return '';
@@ -393,12 +393,11 @@ class WGRSVP_App_Connect {
 	public static function build_auth_deep_link( $site, $code, $return_base = '' ) {
 		$query = 'site=' . rawurlencode( (string) $site ) . '&code=' . rawurlencode( (string) $code );
 		$base  = self::sanitize_return_url( $return_base );
-		if ( '' !== $base ) {
-			$separator = false !== strpos( $base, '?' ) ? '&' : '?';
-			return $base . $separator . $query;
+		if ( '' === $base ) {
+			$base = 'wprsvp://auth';
 		}
 
-		return 'wprsvp://auth?' . $query;
+		return $base . '?' . $query;
 	}
 
 	/**
