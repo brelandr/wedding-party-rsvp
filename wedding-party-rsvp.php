@@ -6,7 +6,7 @@
  *
  * Plugin Name: Wedding RSVP – Wedding Guest List, Meal Choices & RSVP Tracker
  * Description: Simple and secure RSVP system. Manage guest lists and adult meal choices.
- * Version: 8.5.21
+ * Version: 8.5.22
  * Author: Land Tech Web Designs, Corp
  * Author URI: https://landtechwebdesigns.com
  * Plugin URI: https://landtechwebdesigns.com/wedding-party-rsvp-wordpress-plugin/
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! defined( 'WGRSVP_VERSION' ) ) {
-	define( 'WGRSVP_VERSION', '8.5.21' );
+	define( 'WGRSVP_VERSION', '8.5.22' );
 }
 if ( ! defined( 'WGRSVP_PLUGIN_FILE' ) ) {
 	define( 'WGRSVP_PLUGIN_FILE', __FILE__ );
@@ -631,9 +631,9 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 		/**
 		 * Permission for GET /wgrsvp/v1/party-preview.
 		 *
-		 * Intentionally public: guests look up a Party ID before signing in.
+		 * Intentionally public: guests look up a Party ID plus invite code before signing in.
 		 * Auth is not cookie-based; rest_serve_party_preview() rate-limits by IP
-		 * and returns only a limited preview (count + first names), never email/phone.
+		 * and, only with a valid invite token, returns a guest count. No first names, email, or phone.
 		 *
 		 * @return true
 		 */
@@ -935,8 +935,9 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 		/**
 		 * Serve party preview JSON for interactive “lookup invitation” UI.
 		 *
-		 * Applies per-IP transient rate limiting before querying the database. Returns only counts and
-		 * up to three first-name tokens; no email or full PII.
+		 * Applies per-IP transient rate limiting before querying the database. Without a valid
+		 * invite token the response never confirms whether a Party ID exists. With a valid token
+		 * it returns a guest count only; no first names, email, or full PII.
 		 *
 		 * @since 7.3.12
 		 * @param WP_REST_Request $request Request with `party_id`.
@@ -1694,7 +1695,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 			}
 			// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
-			return '<p class="wgrsvp-guest-hub-placeholder description">' . esc_html__( 'Your personalized summary appears here after you submit your RSVP on this site (or open the link the couple sent you with your Party ID).', 'wedding-party-rsvp' ) . '</p>';
+			return '<p class="wgrsvp-guest-hub-placeholder description">' . esc_html__( 'Your personalized summary appears here after you submit your RSVP on this site (or open the personal RSVP link the couple sent you).', 'wedding-party-rsvp' ) . '</p>';
 		}
 
 		/**
@@ -2921,7 +2922,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 				$play_url  = 'https://play.google.com/store/apps/details?id=pro.weddingrsvp.companion';
 				$apple_url = 'https://apps.apple.com/us/app/wedding-rsvp-companion/id6797964225';
 				echo '<div class="notice notice-info"><p><strong>' . esc_html__( 'Wedding RSVP companion apps', 'wedding-party-rsvp' ) . '</strong></p>';
-				echo '<p>' . esc_html__( 'The free Wedding RSVP companion apps connect coordinators and guests to this free plugin—no Pro license required for core guest list and Party ID RSVP. Open Wedding RSVP → Mobile App for connect instructions.', 'wedding-party-rsvp' ) . '</p>';
+				echo '<p>' . esc_html__( 'The free Wedding RSVP companion apps connect coordinators and guests to this free plugin—no Pro license required for core guest list and personal-link RSVP. Open Wedding RSVP → Mobile App for connect instructions.', 'wedding-party-rsvp' ) . '</p>';
 				echo '<p>' . esc_html__( 'The Wedding RSVP companion app is on the Apple App Store and Google Play.', 'wedding-party-rsvp' ) . '</p>';
 				echo '<p>' . esc_html__( 'With Pro, guests can upload photos they took during the event from the app. Pro also adds reminders, push alerts, seating, and AI.', 'wedding-party-rsvp' ) . '</p><p>';
 				echo '<a class="button button-primary" href="' . esc_url( $apple_url ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Get it on Apple App Store', 'wedding-party-rsvp' ) . '</a> ';
@@ -3325,7 +3326,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 					'title'       => __( 'RSVP form (shortcode)', 'wedding-party-rsvp' ),
 					'categories'  => array( 'wgrsvp' ),
 					'description' => __( 'Inserts the public RSVP form shortcode with a short intro line.', 'wedding-party-rsvp' ),
-					'content'     => '<!-- wp:paragraph --><p>' . esc_html__( 'Your guests can RSVP below using their Party ID.', 'wedding-party-rsvp' ) . '</p><!-- /wp:paragraph --><!-- wp:shortcode -->[wedding_rsvp_form]<!-- /wp:shortcode -->',
+					'content'     => '<!-- wp:paragraph --><p>' . esc_html__( 'Your guests can RSVP below using the personal invitation link (Party ID plus invite code).', 'wedding-party-rsvp' ) . '</p><!-- /wp:paragraph --><!-- wp:shortcode -->[wedding_rsvp_form]<!-- /wp:shortcode -->',
 				)
 			);
 			register_block_pattern(
@@ -3334,7 +3335,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 					'title'       => __( 'RSVP form (block)', 'wedding-party-rsvp' ),
 					'categories'  => array( 'wgrsvp' ),
 					'description' => __( 'Inserts the Wedding RSVP Form block with a short intro line.', 'wedding-party-rsvp' ),
-					'content'     => '<!-- wp:paragraph --><p>' . esc_html__( 'Your guests can RSVP below using their Party ID.', 'wedding-party-rsvp' ) . '</p><!-- /wp:paragraph --><!-- wp:wedding-party-rsvp/rsvp-form /-->',
+					'content'     => '<!-- wp:paragraph --><p>' . esc_html__( 'Your guests can RSVP below using the personal invitation link (Party ID plus invite code).', 'wedding-party-rsvp' ) . '</p><!-- /wp:paragraph --><!-- wp:wedding-party-rsvp/rsvp-form /-->',
 				)
 			);
 			register_block_pattern(
@@ -5322,7 +5323,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 						<input type="text" id="wgrsvp_gift_registry_heading" name="gift_registry_heading" value="<?php echo esc_attr( isset( $s['gift_registry_heading'] ) ? (string) $s['gift_registry_heading'] : '' ); ?>" style="width:100%;max-width:520px;" placeholder="<?php esc_attr_e( 'e.g. Gift registries', 'wedding-party-rsvp' ); ?>">
 						<br><small class="description"><?php esc_html_e( 'Shown above registry links on the RSVP page when at least one URL is set. Leave blank for the default label.', 'wedding-party-rsvp' ); ?></small></p>
 						<p><strong><?php esc_html_e( 'Gift registry links', 'wedding-party-rsvp' ); ?></strong></p>
-						<p class="description"><?php esc_html_e( 'Guests see these links on the invitation RSVP page (after they enter their Party ID). Use full https URLs in any row below (up to 15). Unused blank rows are ignored when you save.', 'wedding-party-rsvp' ); ?></p>
+						<p class="description"><?php esc_html_e( 'Guests see these links on the invitation RSVP page after they open their household with the personal RSVP link (Party ID plus invite code). Use full https URLs in any row below (up to 15). Unused blank rows are ignored when you save.', 'wedding-party-rsvp' ); ?></p>
 						<p class="description">
 							<?php esc_html_e( 'Need a walkthrough?', 'wedding-party-rsvp' ); ?>
 							<a href="<?php echo esc_url( admin_url( 'admin.php?page=wedding-rsvp-help' ) ); ?>"><?php esc_html_e( 'Wedding RSVP → Help', 'wedding-party-rsvp' ); ?></a>

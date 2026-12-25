@@ -135,7 +135,7 @@ class WGRSVP_Mobile_Admin {
 				<li><?php esc_html_e( 'Make sure the person connecting has a WordPress account on this site with the administrator role or the wedding coordinator role.', 'wedding-party-rsvp' ); ?></li>
 				<li><?php esc_html_e( 'Open the connect URL above on the phone and sign in with that account.', 'wedding-party-rsvp' ); ?></li>
 				<li><?php esc_html_e( 'Tap "Open Wedding RSVP app", or copy the connect code shown and paste it into the app. Codes expire after five minutes.', 'wedding-party-rsvp' ); ?></li>
-				<li><?php esc_html_e( 'Guests do not need an account. They sign in to the app with the Party ID from their invitation.', 'wedding-party-rsvp' ); ?></li>
+				<li><?php esc_html_e( 'Guests do not need an account. They sign in to the app with the Party ID and invite code from their personal RSVP link (or they paste that full link).', 'wedding-party-rsvp' ); ?></li>
 			</ol>
 
 			<h2><?php esc_html_e( 'App Network (short join codes)', 'wedding-party-rsvp' ); ?></h2>

@@ -452,6 +452,20 @@ if ( ! class_exists( 'WGRSVP_Setup_Wizard' ) ) {
 			);
 			$page_id     = absint( get_option( self::OPTION_WIZARD_PAGE, 0 ) );
 			$public_link = ( $page_id && get_post_status( $page_id ) ) ? get_permalink( $page_id ) : '';
+			$wizard_invite = '';
+			$wizard_try    = '';
+			if ( $public_link && class_exists( 'WGRSVP_Magic_Link' ) ) {
+				$wizard_invite = (string) WGRSVP_Magic_Link::token_for_party( 'WIZARD-TEST' );
+				if ( '' !== $wizard_invite ) {
+					$wizard_try = add_query_arg(
+						array(
+							'party_id' => 'WIZARD-TEST',
+							'wgrsvp_t' => $wizard_invite,
+						),
+						$public_link
+					);
+				}
+			}
 
 			?>
 			<div class="wrap wgrsvp-setup-wizard">
@@ -492,7 +506,7 @@ if ( ! class_exists( 'WGRSVP_Setup_Wizard' ) ) {
 										<input type="text" name="welcome_title" id="wgrsvp_wizard_welcome" class="regular-text"
 											value="<?php echo esc_attr( $s['welcome_title'] ?? '' ); ?>"
 											placeholder="<?php esc_attr_e( 'e.g. Welcome to our wedding!', 'wedding-party-rsvp' ); ?>">
-										<p class="description"><?php esc_html_e( 'Shown above the RSVP form after guests enter their Party ID.', 'wedding-party-rsvp' ); ?></p>
+										<p class="description"><?php esc_html_e( 'Shown above the RSVP form after guests open their household with the personal RSVP link.', 'wedding-party-rsvp' ); ?></p>
 									</td>
 								</tr>
 								<tr>
@@ -514,7 +528,7 @@ if ( ! class_exists( 'WGRSVP_Setup_Wizard' ) ) {
 					<div class="card" style="max-width:720px;">
 						<h2><?php esc_html_e( 'Create your RSVP page', 'wedding-party-rsvp' ); ?></h2>
 						<p><?php esc_html_e( 'We will publish a page that includes the RSVP shortcode and set your RSVP page URL.', 'wedding-party-rsvp' ); ?></p>
-						<p><?php esc_html_e( 'We also add one sample guest with Party ID WIZARD-TEST so you can try the form immediately.', 'wedding-party-rsvp' ); ?></p>
+						<p><?php esc_html_e( 'We also add one sample guest with Party ID WIZARD-TEST so you can try the form with that Party ID and its invite code.', 'wedding-party-rsvp' ); ?></p>
 						<?php if ( $page_id && $public_link ) : ?>
 							<div class="notice notice-success inline"><p>
 								<strong><?php esc_html_e( 'RSVP page is ready.', 'wedding-party-rsvp' ); ?></strong>
@@ -535,13 +549,30 @@ if ( ! class_exists( 'WGRSVP_Setup_Wizard' ) ) {
 				<?php else : ?>
 					<div class="card" style="max-width:720px;">
 						<h2><?php esc_html_e( 'You are ready to collect RSVPs', 'wedding-party-rsvp' ); ?></h2>
-						<p><?php esc_html_e( 'Your guest list lives under Wedding RSVP in the admin menu. Add guests, import CSV, or share Party IDs with households.', 'wedding-party-rsvp' ); ?></p>
+						<p><?php esc_html_e( 'Your guest list lives under Wedding RSVP in the admin menu. Add guests, import CSV, then share each household’s personal RSVP link (Party ID plus invite code). A Party ID alone cannot open household details.', 'wedding-party-rsvp' ); ?></p>
 						<?php if ( $public_link ) : ?>
 							<p>
 								<strong><?php esc_html_e( 'Public RSVP page:', 'wedding-party-rsvp' ); ?></strong><br>
 								<a href="<?php echo esc_url( $public_link ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $public_link ); ?></a>
 							</p>
-							<p class="description"><?php esc_html_e( 'Try Party ID WIZARD-TEST on that page to see the sample guest.', 'wedding-party-rsvp' ); ?></p>
+							<?php if ( $wizard_try && $wizard_invite ) : ?>
+							<p>
+								<strong><?php esc_html_e( 'Sample invitation:', 'wedding-party-rsvp' ); ?></strong><br>
+								<a href="<?php echo esc_url( $wizard_try ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $wizard_try ); ?></a>
+							</p>
+							<p class="description">
+								<?php
+								printf(
+									/* translators: 1: sample Party ID, 2: sample invite code. */
+									esc_html__( 'Open that link, or enter Party ID %1$s and invite code %2$s. A Party ID alone cannot open household details.', 'wedding-party-rsvp' ),
+									esc_html( 'WIZARD-TEST' ),
+									esc_html( $wizard_invite )
+								);
+								?>
+							</p>
+							<?php else : ?>
+							<p class="description"><?php esc_html_e( 'Open the sample guest with Party ID WIZARD-TEST and its invite code from the guest list. A Party ID alone cannot open household details.', 'wedding-party-rsvp' ); ?></p>
+							<?php endif; ?>
 						<?php endif; ?>
 
 						<?php if ( function_exists( 'wgrsvp_is_pro_plugin_active' ) && ! wgrsvp_is_pro_plugin_active() ) : ?>

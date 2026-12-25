@@ -11,7 +11,7 @@
 1. Add your event details under Settings.
 2. Create or edit a page and insert the **Wedding RSVP Form** block (category **Wedding Party RSVP**).
 3. Optionally add **Guest Hub**, **Guestbook**, **Guest itinerary**, **Travel & lodging**, or **Thank-you checklist**.
-4. Share the RSVP page URL with guests.
+4. Add guests, then share each household’s **personal RSVP link** (Party ID plus invite code). Export those links from the guest list if needed. A Party ID alone cannot open household details. Guests do not need a WordPress account.
 
 ## Upgrade path
 

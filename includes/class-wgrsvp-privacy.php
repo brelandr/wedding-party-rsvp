@@ -47,7 +47,7 @@ if ( ! class_exists( 'WGRSVP_Privacy' ) ) {
 			$suggested .= '<p>' . esc_html__( 'Wedding Party RSVP stores guest and RSVP information that you or your guests provide in the WordPress database (typically a table named like wp_wedding_rsvps, with your site’s table prefix).', 'wedding-party-rsvp' ) . '</p>';
 			$suggested .= '<p><strong>' . esc_html__( 'What may be stored per guest', 'wedding-party-rsvp' ) . '</strong></p>';
 			$suggested .= '<ul>';
-			$suggested .= '<li>' . esc_html__( 'Party ID (invite code), guest name, RSVP status, adult meal choice', 'wedding-party-rsvp' ) . '</li>';
+			$suggested .= '<li>' . esc_html__( 'Party ID, invite code, guest name, RSVP status, adult meal choice', 'wedding-party-rsvp' ) . '</li>';
 			$suggested .= '<li>' . esc_html__( 'Optional contact fields you collect in the form (e.g. email, phone)', 'wedding-party-rsvp' ) . '</li>';
 			$suggested .= '<li>' . esc_html__( 'Dietary restrictions, allergies, song request, guest message, and address if entered on the public RSVP form', 'wedding-party-rsvp' ) . '</li>';
 			$suggested .= '<li>' . esc_html__( 'Optional planner-entered fields for post-event follow-up: gift description and thank-you card sent date', 'wedding-party-rsvp' ) . '</li>';

@@ -214,7 +214,7 @@ class WGRSVP_Documentation {
 		echo '<li>' . esc_html__( 'Go to Wedding RSVP → Settings → Frontend Display (with Pro licensed, the same fields live under Settings → Frontend text).', 'wedding-party-rsvp' ) . '</li>';
 		echo '<li>' . esc_html__( 'Optional: type a heading such as “Gift registries”.', 'wedding-party-rsvp' ) . '</li>';
 		echo '<li>' . esc_html__( 'Add up to 15 rows: a short label (for example “Our Amazon Registry”) and the full https link to that registry.', 'wedding-party-rsvp' ) . '</li>';
-		echo '<li>' . esc_html__( 'Save. Guests see the links after they enter their Party ID on the RSVP page.', 'wedding-party-rsvp' ) . '</li>';
+		echo '<li>' . esc_html__( 'Save. Guests see the links after they open their household with the personal RSVP link (Party ID plus invite code).', 'wedding-party-rsvp' ) . '</li>';
 		echo '</ol>';
 		echo '<p class="description">' . esc_html__( 'Tip: create the registry on the store’s website first, copy its share link, then paste it here. Blank rows are ignored.', 'wedding-party-rsvp' ) . '</p>';
 		echo '</div>';

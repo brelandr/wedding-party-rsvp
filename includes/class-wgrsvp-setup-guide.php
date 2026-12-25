@@ -587,7 +587,7 @@ class WGRSVP_Setup_Guide {
 				'priority'      => 10,
 				'optional'      => false,
 				'title'         => __( 'Quick start wizard', 'wedding-party-rsvp' ),
-				'summary'       => __( 'Create a welcome title, publish an RSVP page with the shortcode, and add a sample guest (Party ID WIZARD-TEST) so you can try the form.', 'wedding-party-rsvp' ),
+				'summary'       => __( 'Create a welcome title, publish an RSVP page with the shortcode, and add a sample guest so you can try the form with Party ID WIZARD-TEST plus its invite code.', 'wedding-party-rsvp' ),
 				'body'          => array(
 					__( 'Takes about a minute.', 'wedding-party-rsvp' ),
 					__( 'You can skip it and configure everything from this checklist instead.', 'wedding-party-rsvp' ),
@@ -710,7 +710,7 @@ class WGRSVP_Setup_Guide {
 				'priority'      => 70,
 				'optional'      => false,
 				'title'         => __( 'Import or add guests', 'wedding-party-rsvp' ),
-				'summary'       => __( 'Load households so each invitation code (Party ID) unlocks the right guests on the public form.', 'wedding-party-rsvp' ),
+				'summary'       => __( 'Load households so each Party ID plus its personal invite link unlocks the right guests on the public form.', 'wedding-party-rsvp' ),
 				'body'          => array(
 					__( 'Paste Guest List is fastest for messy spreadsheets.', 'wedding-party-rsvp' ),
 					__( 'CSV import and Add Guest are also available from the guest list.', 'wedding-party-rsvp' ),
@@ -729,7 +729,7 @@ class WGRSVP_Setup_Guide {
 				'title'         => __( 'Test the public RSVP form', 'wedding-party-rsvp' ),
 				'summary'       => __( 'Open the public page and submit a test reply so you know the form, menus, and dietary fields look right.', 'wedding-party-rsvp' ),
 				'body'          => array(
-					__( 'If you used quick start, try Party ID WIZARD-TEST.', 'wedding-party-rsvp' ),
+					__( 'If you used quick start, open the sample invitation link from the last wizard step (Party ID WIZARD-TEST plus the invite code). A Party ID alone cannot open household details.', 'wedding-party-rsvp' ),
 					__( 'Mark this done after you have checked the form on a phone and desktop.', 'wedding-party-rsvp' ),
 				),
 				'action_label'  => __( 'View RSVP page', 'wedding-party-rsvp' ),

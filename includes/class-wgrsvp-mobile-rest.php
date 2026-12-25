@@ -1067,7 +1067,7 @@ class WGRSVP_Mobile_REST {
 		if ( ! is_array( $data ) || empty( $data['party_id'] ) ) {
 			return new WP_Error(
 				'wgrsvp_guest_expired',
-				__( 'Guest session expired. Enter your Party ID again.', 'wedding-party-rsvp' ),
+				__( 'Guest session expired. Enter your Party ID and invite code again.', 'wedding-party-rsvp' ),
 				array( 'status' => 401 )
 			);
 		}

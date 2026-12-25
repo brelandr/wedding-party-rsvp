@@ -76,3 +76,153 @@ Reported against Hidden Word Bible Lessons (`class-auth-google.php`, and the sam
 - Never use an email posted by the app as a fallback when the token omits `email`. That field is attacker-controlled.
 - If the verified email already belongs to a member who is not this `sub`, refuse the sign-in (REST: safe **409** or equivalent). Do not merge the accounts or mint a session for the wrong user.
 - Before release on auth code, fleet-grep sibling plugins for the same anti-patterns (see checklist item 1).
+
+## 9. Rewrite and feed slug collisions (PlanIt `add_feed` vs `/events/` page)
+
+Reported by an outside security researcher on PlanIt Event Manager (Dec 2025). WordPress registers a **root** rewrite for each `add_feed( 'slug' )` name. That slug can **take precedence over** a Page at the same path or fight a post type archive rewrite.
+
+- **Never** call `add_feed( 'events' )` (or any slug) when the plugin also uses `'rewrite' => array( 'slug' => 'events' )`, `has_archive` at `/events/`, or sites commonly have a marketing Page at `/events/`.
+- Prefer a **prefixed** feed slug that cannot collide with pages or archives: e.g. PlanIt `twec-events` → public URL `/feed/twec-events/`.
+- Subscribe links in templates, blocks, and docs must use the **same** slug as `add_feed()`.
+- Before release: `rg "add_feed\\("` in the plugin and compare every slug to CPT `rewrite.slug`, `has_archive`, and documented front-end URLs.
+- If a live site already ships the old slug, ship the plugin fix **and** flush rewrite rules; mu-plugin removal of a feed from `$wp_rewrite->feeds` is a **site workaround only**, not a substitute for fixing the plugin.
+
+## 10. RSVP, attendees, and guest PII (PlanIt and event plugins)
+
+- Attendee emails, phones, waitlists, door tokens, and maps keyed by email hashes are **PII**. Store them in meta or custom tables with **`show_in_rest => false`** (default). Never register them with `show_in_rest` unless `auth_callback` denies **read** for anyone who cannot `edit_post` on that event.
+- Do not store attendee lists in post title, content, or excerpt of a REST-visible post type.
+- Anonymous write routes (`permission_callback` returns true for RSVP/submit) are allowed only when the callback still enforces: `wp_verify_nonce( …, 'wp_rest' )` (or a signed ticket), rate limits, honeypot/spam guard, published-event checks, and **no** response body that leaks other guests’ data.
+- Listing or exporting attendees is **staff-only** (`edit_post`, `twec_door_checkin`, or equivalent) — never a nopriv AJAX or public GET.
+- Before release: logged out, `GET` published `twec_event` (or your type) via `/wp/v2/...` and confirm meta / `planit_event` REST fields contain **no** emails or phones.
+
+## 11. WordPress Abilities API / MCP public reads (PlanIt)
+
+- Read abilities marked public (`mcp => public => true` or equivalent) must honor the same boundaries as REST: no draft/private leakage, no attendee PII, opt-in setting documented in release notes.
+
+## 12. Public / nopriv nonce is not authorization (Koinonia kiosk `kc_search_family`, kta1kri)
+
+- For `wp_ajax_nopriv_*`, `admin_post_nopriv_*`, and REST routes with `permission_callback` that always allows anonymous callers, **`wp_verify_nonce` / `wp_rest` is CSRF protection only**, not proof of identity. User id **0** shares one nonce per action across all anonymous visitors; any shortcode or `/?kiosk-login=1` page that prints it hands everyone the same secret.
+- **Never** return decrypted phones, addresses, allergies, pickup codes, or child PII from nopriv handlers.
+- **Weak knowledge factors** (phone last-4, guessable `party_id`, surname + small integer) are enumerable — treat as **not** authentication; require full phone, signed magic link (`wgrsvp_t`), or staff capability, plus strict rate limits and lockouts on every path (HTML page **and** REST/AJAX).
+
+## 13. Guest / child records — public CPT + REST (Koinonia `kc_guest`, kta1kri)
+
+- Minors and guardians (`kc_guest`, waitlists, check-in children) must **not** use `'public' => true`, `'publicly_queryable' => true`, `'has_archive' => true`, and **`show_in_rest => true`** together unless the product decision is “world-readable directory” for every install.
+- Prefer: **non-public** CPT, **`show_in_rest => false`**, staff/block editor via classic UI or guarded REST; **public directory only via `[kc_guest_directory]`** (or equivalent) on pages the church opts in to.
+- **Never put phone numbers in `post_title`** (or slug): `title.rendered`, archives, and core sitemaps leak them even when the single view is 404.
+
+## 14. Capability `read` is not volunteer/staff access (Koinonia `kc_live_roster`, kta1kri)
+
+- Any shortcode or AJAX that shows **checked-in children, allergies, parent names, or pickup/security codes** must require a **plugin-specific capability** (e.g. `kc_view_roster`) and **object-level** checks (user leads this `class_id`; admins may bypass).
+- **`current_user_can( 'read' )`** is satisfied by every Subscriber — unsafe for roster/checkout UIs. **`?class_id=` from the URL must be ignored** for non-admins unless the user is assigned to that class.
+
+## 15. Destructive or sensitive writes by posted email (PlanIt RSVP cancel, kta1kri)
+
+- Routes like `POST …/rsvp/cancel` with `event_id` + `email` must **not** cancel attendance when the caller only has a **public** `wp_rest` nonce from the event page.
+- Require a **per-RSVP secret** (signed link or token from confirmation email) and constant responses where possible so attackers cannot probe whether an email RSVP'd.
+
+## 16. `register_rest_field` and custom REST `get_callback` (KennelFlow `owner_name`, kta1kri)
+
+- Fields added to core `/wp/v2/{type}` responses must **`current_user_can`** in the `get_callback` (or omit the field) when the underlying post type is staff-only or `'public' => false`.
+- Assume **published** `post_content` and **title** in REST are world-readable unless the type is guarded.
+
+## 17. Pre-release static audit (fleet)
+
+- Before every wordpress.org / premium zip: run `~/wordpress-plugins/_shared/audit-plugin-security.sh` on the plugin directory (**shipping tree is default** — skips `elementor/`, `tests/`, nested free copy, etc.; see `ltwd-audit-ship-excludes.list`). Or `audit-plugin-security.sh --zip path/to/plugin.zip` after `audit-zip.sh`. Use `--full-monorepo` only when debugging dev trees. **Requires `rg` + `php`.** Fix all **ERR** lines; review every **WARN** (`--strict` fails on WARN for CI).
+- Run `audit-plugin-security.sh --selftest` after changing the scanner. Each finding uses a rule id (`LTWD-*`).
+- This script is **incident regression + REST/nopriv heuristics**, not full SAST: also run `php -l`, PHPCS (`WordPress.Security.*`), `audit-zip.sh`, and the logged-out REST + uppercase-route manual checklist in §1. §3 money, full webhook review, escaping/SQL, and §11 Abilities/MCP need manual or Semgrep/PHPCS rules.
+
+## 18. wp-admin list leakage — REST is not enough (Hidden Word HWBL `hwbl_prayer_request`, kta1kri Dec 2025)
+
+Guarding custom REST routes does **not** protect data stored in a CPT that still uses core’s admin list (`edit.php?post_type=…`).
+
+- **`show_ui => true` + `capability_type => 'post'`** (or default post caps) lets **any role with `edit_posts`** open the post list: Contributors and Authors on many sites. Core shows **post titles, author names, status**, and runs **admin search** on titles (`&s=`).
+- Member pastoral / prayer / confession / intake CPTs must **not** put request body text in **`post_title`** (or excerpt/content). Use a neutral title (`Prayer request #123`, date, or internal ID) and keep the text in **private meta** or a moderated UI. Titles leak in the list view even when `post.php?action=edit` correctly returns 403.
+- Prefer **`show_ui => false`** and a staff-only screen, **or** a dedicated capability (`hwbl_moderate_prayers`, `kc_moderate_prayers`, etc.) via `capability_type` + `capabilities` / `map_meta_cap` so only leaders/moderators see the menu and list — not site Authors blogging posts.
+- If members may create records via REST/shortcode, enforce the **same cohort / author rules** on **`pre_get_posts`** (or a custom list table) for wp-admin, not only in REST callbacks. Assume curious Authors will open wp-admin and use list search.
+- **Before release (member-data CPT):** create test users **Author** and **Contributor** with no moderator role; confirm they **cannot** read other members’ titles in `edit.php?post_type=…` (and that `&all_posts=1` does not widen prayer/guest lists). Match readme privacy promises.
+
+## 19. Companion `/app/connect` — poisoned `return=` deep link (Hidden Word HWBL `class-app-connect.php`, kta1kri Dec 2025)
+
+Reported on **Hidden Word Bible Lessons 2.5.2** (`/app/connect/`, not prayer CPT). The website connect flow mints a **one-time Application Password claim code** (e.g. `POST …/hwbl/v1/auth/claim`). An attacker must not control **where the app sends the claim** or **which `site=` wins** in the auth deep link.
+
+**Failure pattern (server):**
+
+- `sanitize_return_url()` (or `sanitize_redirect()`) accepts **any** URL that **starts with** the app scheme (`hwbl://`, `wprsvp://`, `newswk://`, …) and returns it **unchanged**, including **query strings**.
+- `build_auth_deep_link()` (or equivalent) does `$base . (strpos($base,'?')?'&':'?') . 'site=' . … . '&code=' . …`.
+- Attacker supplies `GET /app/connect/?return=hwbl%3A%2F%2Fauth%3Fsite%3Dhttps%3A%2F%2Fattacker.example` (or a long Safelinks/redirector URL embedded as the first `site=` value). The deep link then has **two `site=` parameters**; `URLSearchParams.get('site')` in the app returns the **attacker’s first value**.
+- Login form echoes the poisoned `return` in a hidden field (`hwbl_return`, etc.), so **legitimate sign-in on the real connect page** also yields a bad deep link—no phishing email required beyond luring someone to a crafted URL once.
+
+**Failure pattern (app):**
+
+- `parseAuthDeepLink()` uses `params.get('site')` from the **incoming URL** as the REST base for `POST …/auth/claim`. The claim must run only against the **site where sign-in started** (session context, allowlisted directory, or server-issued state)—never an attacker-controlled host from the deep link.
+
+**Required server fix:**
+
+- Treat `return` / `redirect_uri` / `hwbl_return` as a **scheme + path only**: allow only bare bases such as `hwbl://auth`, `exp://…/--/auth` (with existing Expo host gating), **reject any value containing `?` or `#`** (or parse and strip query, then whitelist path).
+- **Always** build `site=` and `code=` onto that sanitized base in one place; never append if the caller already supplied query parameters.
+- Optional hardening: signed opaque `state` instead of echoing the return URL in hidden fields.
+
+**Required app fix (companions using website connect):**
+
+- On auth handoff, **do not** use deep-link `site=` for the claim host unless it matches an **allowlist** (network directory, fixed hub URL, or the active site from the connect session). News companion pattern: `isKnownNetworkSite()` before `sessionFromAuthCode()`.
+
+**Before release (any `*App_Connect*` / `*_Connect` with `/app/connect`):**
+
+1. `rg "sanitize_return_url|sanitize_redirect|build_auth_deep_link|issue_auth_code"` in the plugin and sibling app-api copies.
+2. Lab: crafted `?return={scheme}://auth?site=https://evil.example` after login must produce a deep link whose **only** `site=` is `home_url()` (or must be rejected).
+3. Grep companion `parseAuthDeepLink` — claim must not blindly trust first `site=`.
+
+**Fleet note (Dec 2025 audit):** same `sanitize_return_url` + `build_auth_deep_link` pattern exists in **Wedding RSVP** (`class-wgrsvp-app-connect.php`, `class-wpr-pro-app-connect.php`), **Trade Dispatch Pro** (`class-trdsp-pro-app-connect.php`), and **NewsWK / Vicksburg app-api** (`sanitize_redirect` + append `site=` & `code=`). News companion has partial app-side allowlisting; **HWBL companion does not**—fix server **and** app for HWBL; roll server pattern to fleet.
+
+## 20. Member journal / leader inbox REST — `edit_posts` is not leader access (Hidden Word HWBL `class-plan-journal.php`, kta1kri Dec 2025)
+
+Reported on **Hidden Word Bible Lessons 2.5.2** (`GET /hwbl/v1/plans/{id}/journal/shared`, `can_view_shared()`). Same **class of bug** as §14 (Koinonia roster) and the **2.5.2 prayer-list** boundary: treating core **`edit_posts`** as staff/leader access.
+
+**Failure pattern:**
+
+- Route returns **all** journal rows for a plan where `share_with_leader = 1` (reflection text, `user_id`, display name, optional `ai_reply`, `flagged_crisis`).
+- `permission_callback` returns `true` for **`current_user_can( 'edit_posts' )`** **before** the plugin leader cap (`edit_thw_cohorts`) or object/cohort scoping.
+- **Contributors and Authors** have `edit_posts` on most sites but are **not** group leaders. They can enumerate plan IDs from public `GET /hwbl/v1/plans` and pull every member’s leader-shared reflection.
+
+**Required fix (mirror prayer cohort reads in `class-cpt-prayer.php`):**
+
+- **Remove** the `edit_posts` shortcut from leader-inbox permission callbacks.
+- Allow **site editors** via `edit_others_posts` (or plan `edit_post` only when scoped), and **group leaders** via the **plugin-specific** leader cap (`edit_thw_cohorts`, `kc_view_roster`, `hwbl_moderate_prayers`, etc.).
+- **Scope leaders:** non-editors with the leader cap must only read inbox data for **plans/cohorts they actually lead** (same cohort membership / plan assignment checks used elsewhere in the plugin)—not every published plan on the site.
+- Do not expose crisis/AI pastoral fields to callers who fail those checks.
+
+**Before release (leader inbox / “shared with leader” REST or AJAX):**
+
+1. `rg "share_with_leader|journal/shared|leader_inbox|can_view_shared"` in the plugin.
+2. Lab users: **Contributor** and **Author** (no leader cap) must get **403** on another member’s shared entry; **Subscriber** member of the cohort with a leader role (or dedicated leader test user) gets **200** only for their scope.
+3. Fleet grep: no other plugin should combine **bulk member pastoral/journal text** with **`edit_posts`** in the permission path (`LTWD-JOURNAL-LEADER-CAP` in `audit-plugin-security.sh`).
+
+**Fleet note (Dec 2025 audit):** only HWBL ships `journal/shared` + `share_with_leader` in this fleet; Koinonia and others were scanned for the same `edit_posts`-before-leader-cap pattern on inbox-style routes—no additional matches besides HWBL `can_view_shared()`.
+
+## 21. wp-admin user search AJAX — `edit_posts` is not `list_users` (Koinonia Link `kc_search_volunteers` / `kc_search_users`, kta1kri Dec 2025)
+
+Reported on **Koinonia Link 1.1.13** (wordpress.org). Unrelated to REST/roster/nopriv kiosk findings. Same **class of bug** as §14 and §20: treating **`edit_posts`** as staff-only access that may expose data WordPress reserves for user managers.
+
+**Failure pattern:**
+
+- Custom **`wp_ajax_*`** handlers run `get_users()` / `WP_User_Query` with substring search on `user_email` (and login/display name), then JSON-return `display_name` plus **`user_email`** (often as `Name (email@…)` for Select2).
+- **`permission_callback` / handler gate** is only `current_user_can( 'edit_posts' )` (after a valid admin-ajax nonce).
+- The editor screen that prints the nonce is reachable when a CPT uses **`capability_type => 'post'`** (e.g. `kc_class`, `kc_group`): **Contributors** can open `post-new.php?post_type=kc_class` and harvest the nonce, then enumerate the whole user table with short search terms.
+- **Subscribers** cannot open that editor → no nonce → **403** (not anonymous world-readable).
+- A nonce proves CSRF protection for the logged-in user; it is **not** authorization to read every site user’s email (contrast: `kc_search_groups` correctly uses **`edit_users`** in `class-kc-crm.php`).
+
+**Required fix:**
+
+- Gate user-directory AJAX on **`list_users`** or **`edit_users`** (or a dedicated plugin cap that maps to user management), not `edit_posts`.
+- Return **user id + display_name** (or login) for pickers; do **not** include **`user_email`** in labels or JSON unless the caller already has user-list capability and the UI truly needs it.
+- Guest/member picker branch: same cap bar; do not leak private guest titles beyond what the role may already see in wp-admin lists (see §18).
+- **Premium:** mirror the fix in `koinonia-link-premium/includes/class-kc-volunteer-scheduler.php` (`ajax_search_users` duplicates the same `edit_posts` + `user_email` pattern). `ajax_search_users_for_roster` / `ajax_get_users` that require `manage_options` are a different boundary (still prefer not shipping bulk emails to non–user-manager roles).
+
+**Before release (user/volunteer search AJAX):**
+
+1. `rg "wp_ajax.*search_(users|volunteers)|kc_search_users|kc_search_volunteers"` in the plugin and Premium copy.
+2. Lab: **Contributor** with no `list_users`/`edit_users` must get **403** or empty results on `admin-ajax.php`; response must not contain other users’ emails.
+3. Fleet grep: no other plugin should combine **`get_users` / `WP_User_Query`** returning **`user_email`** with **`edit_posts`** only (`LTWD-USER-SEARCH-EDIT-POSTS` in `audit-plugin-security.sh`).
+
+**Fleet note (Dec 2025 grep):** aside from Koinonia Link (+ Premium volunteer scheduler), no Land Tech plugin matched `wp_ajax` + `get_users` + `edit_posts` + `user_email` in one shipping file.

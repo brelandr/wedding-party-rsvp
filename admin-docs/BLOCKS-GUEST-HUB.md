@@ -15,7 +15,7 @@ Personalized RSVP summary for guests after they submit (schedule highlights, tra
 ## When to use it
 
 - Thank-you / post-RSVP page
-- A dedicated “your wedding info” page for returning guests
+- A dedicated “your wedding info” page for returning guests who already opened their personal RSVP link
 
 ---
 

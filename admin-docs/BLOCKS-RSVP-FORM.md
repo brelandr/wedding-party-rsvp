@@ -4,7 +4,7 @@
 
 ## What this block is for
 
-Shows the full guest RSVP flow (lookup, household responses, meals when configured).
+Shows the full guest RSVP flow (personal invitation link or Party ID plus invite code, household responses, meals when configured). A Party ID alone does not load household details.
 
 **Shortcode equivalent:** `[wedding_rsvp_form]`
 

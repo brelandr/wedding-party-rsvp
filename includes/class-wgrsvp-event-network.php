@@ -41,12 +41,91 @@ class WGRSVP_Event_Network {
 	const OPT_ZIP        = 'wgrsvp_wedding_zip';
 
 	/**
+	 * One-time registration challenge minted by a site admin.
+	 */
+	const OPT_CHALLENGE = 'wgrsvp_network_challenge';
+
+	/**
 	 * Boot hooks.
 	 *
 	 * @return void
 	 */
 	public static function init() {
 		add_action( 'admin_post_wgrsvp_network_connect', array( __CLASS__, 'handle_connect' ) );
+		add_action( 'rest_api_init', array( __CLASS__, 'register_routes' ) );
+	}
+
+	/**
+	 * Public proof route for hub registration.
+	 *
+	 * @return void
+	 */
+	public static function register_routes() {
+		register_rest_route(
+			'wgrsvp/v1',
+			'/network/proof',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( __CLASS__, 'rest_prove_registration' ),
+				// Public: the hub fetches this from the wedding site with no wedding login.
+				// It returns ok only when the one-time admin challenge matches.
+				'permission_callback' => '__return_true',
+				'args'                => array(
+					'challenge' => array(
+						'required'          => true,
+						'type'              => 'string',
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+				),
+			)
+		);
+	}
+
+	/**
+	 * Mint a one-time registration challenge.
+	 *
+	 * @return string
+	 */
+	public static function mint_registration_challenge() {
+		$challenge = bin2hex( random_bytes( 16 ) );
+		update_option(
+			self::OPT_CHALLENGE,
+			array(
+				'token'   => $challenge,
+				'expires' => time() + ( 15 * MINUTE_IN_SECONDS ),
+			),
+			false
+		);
+		return $challenge;
+	}
+
+	/**
+	 * Prove a hub registration challenge.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public static function rest_prove_registration( $request ) {
+		$provided = sanitize_text_field( (string) $request->get_param( 'challenge' ) );
+		$stored   = get_option( self::OPT_CHALLENGE, array() );
+		$token    = ( is_array( $stored ) && ! empty( $stored['token'] ) ) ? (string) $stored['token'] : '';
+		$expires  = ( is_array( $stored ) && ! empty( $stored['expires'] ) ) ? (int) $stored['expires'] : 0;
+		if ( '' === $token || $expires < time() || ! hash_equals( $token, $provided ) ) {
+			return new \WP_Error(
+				'wgrsvp_proof_failed',
+				__( 'Wedding registration could not be verified.', 'wedding-party-rsvp' ),
+				array( 'status' => 403 )
+			);
+		}
+		delete_option( self::OPT_CHALLENGE );
+		$config   = class_exists( 'WGRSVP_App_Config', false ) ? WGRSVP_App_Config::get_config() : array();
+		$site_url = isset( $config['siteUrl'] ) ? untrailingslashit( (string) $config['siteUrl'] ) : untrailingslashit( home_url() );
+		return new \WP_REST_Response(
+			array(
+				'ok'      => true,
+				'siteUrl' => $site_url,
+			)
+		);
 	}
 
 	/**
@@ -130,14 +209,15 @@ class WGRSVP_Event_Network {
 
 		$config = class_exists( 'WGRSVP_App_Config', false ) ? WGRSVP_App_Config::get_config() : array();
 		$body   = array(
-			'name'     => $party_name,
-			'siteUrl'  => isset( $config['siteUrl'] ) ? $config['siteUrl'] : untrailingslashit( home_url() ),
-			'logoUrl'  => isset( $config['logoUrl'] ) ? $config['logoUrl'] : '',
-			'partner1' => $partner_1,
-			'partner2' => $partner_2,
-			'city'     => $city,
-			'state'    => $state,
-			'zip'      => $zip,
+			'name'      => $party_name,
+			'siteUrl'   => isset( $config['siteUrl'] ) ? $config['siteUrl'] : untrailingslashit( home_url() ),
+			'logoUrl'   => isset( $config['logoUrl'] ) ? $config['logoUrl'] : '',
+			'partner1'  => $partner_1,
+			'partner2'  => $partner_2,
+			'city'      => $city,
+			'state'     => $state,
+			'zip'       => $zip,
+			'challenge' => self::mint_registration_challenge(),
 		);
 		if ( $token ) {
 			$body['token'] = $token;

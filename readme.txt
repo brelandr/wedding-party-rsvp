@@ -4,7 +4,7 @@ Tags: wedding, rsvp, guest list, wedding rsvp, meal choices
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 8.5.21
+Stable tag: 8.5.22
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -23,13 +23,13 @@ Stop chasing replies across group chats and reconciling spreadsheets the week be
 * **Confidence at the venue** – One accurate count for who is attending, meals, and plus ones.
 * **Faster setup** – Getting started checklist, Next steps for pending RSVPs, straggler filters (missing email, phone, or address), plus **Live demo** (WordPress Playground) and **Try Premium** (InstaWP) links on the Plugins screen.
 
-**Companion apps (free):** **Wedding RSVP Companion** for iOS and Android works with this free plugin—coordinators and guests connect from **Wedding RSVP → Mobile App** (site URL, connect link, hub join link, or **Connect to Wedding RSVP App Network** for a short join code). No Pro license is required for core dashboard, guest list, and Party ID RSVP. [Apple App Store](https://apps.apple.com/us/app/wedding-rsvp-companion/id6797964225) and [Google Play](https://play.google.com/store/apps/details?id=pro.weddingrsvp.companion). With **Pro**, guests can upload photos they took during the event. Pro also adds reminders, push alerts, seating, and AI.
+**Companion apps (free):** **Wedding RSVP Companion** for iOS and Android works with this free plugin—coordinators and guests connect from **Wedding RSVP → Mobile App** (site URL, connect link, hub join link, or **Connect to Wedding RSVP App Network** for a short join code). No Pro license is required for core dashboard, guest list, and personal-link RSVP. [Apple App Store](https://apps.apple.com/us/app/wedding-rsvp-companion/id6797964225) and [Google Play](https://play.google.com/store/apps/details?id=pro.weddingrsvp.companion). With **Pro**, guests can upload photos they took during the event. Pro also adds reminders, push alerts, seating, and AI.
 
 **Wedding Guest Bingo (included with Pro):** People who purchase Wedding Party RSVP Pro also receive Wedding Guest Bingo. It prints a QR code for each household. Guests scan it with their phone camera and tick a 5×5 card of other guests in the browser. It is a separate WordPress plugin, not a screen in the App Store or Google Play apps.
 
 Guests open a **personal invitation link** (Party ID plus secure invite code) so households RSVP together. Collect adult entrée choices and dietary notes, set an **event capacity** so extra yes replies go on a waitlist, and **export** the guest list when catering or your venue needs numbers.
 
-**Gift registry links:** Under **Wedding RSVP → Settings → Frontend Display**, add registry URLs (Amazon, Zola, etc.). Guests see them on the public RSVP page after entering their Party ID.
+**Gift registry links:** Under **Wedding RSVP → Settings → Frontend Display**, add registry URLs (Amazon, Zola, etc.). Guests see them on the public RSVP page after opening their household with the personal invitation link.
 
 
 == Try It Live - Preview This Plugin Instantly ==
@@ -38,7 +38,7 @@ Experience Wedding Party RSVP without installation: the blueprint installs the p
 
 [Preview on WordPress Playground](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/brelandr/wedding-party-rsvp/main/blueprint.json)
 
-The same blueprint ships in the plugin package as `blueprint.json` (repository root) and `assets/blueprints/blueprint.json`. WordPress.org also serves a copy from the plugin SVN for directory integration. **Example Party IDs** in the demo: `SMITH-001`, `JONES-002`, `DAVIS-005`.
+The same blueprint ships in the plugin package as `blueprint.json` (repository root) and `assets/blueprints/blueprint.json`. WordPress.org also serves a copy from the plugin SVN for directory integration. **Example households** in the demo: `SMITH-001`, `JONES-002`, `DAVIS-005`. Open each from the personal invitation links on the demo RSVP page (Party ID plus invite code).
 
 **Preview the premium plugin** — try Wedding Party RSVP Pro on a temporary demo site (no purchase required; hosted by InstaWP):
 
@@ -70,7 +70,7 @@ Event Capacity & Waitlist: Set a guest cap so extra yes replies go on a waitlist
 
 Mobile Friendly: Fully responsive Admin Dashboard.
 
-Companion Mobile Apps: **Wedding RSVP Companion** for iOS and Android connects to this plugin via **Wedding RSVP → Mobile App**—no Pro license and no separate app subscription. Coordinators use Sign in on website; guests use their Party ID. [Apple App Store](https://apps.apple.com/us/app/wedding-rsvp-companion/id6797964225) and [Google Play](https://play.google.com/store/apps/details?id=pro.weddingrsvp.companion). With Pro, guests can upload photos they took during the event.
+Companion Mobile Apps: **Wedding RSVP Companion** for iOS and Android connects to this plugin via **Wedding RSVP → Mobile App**—no Pro license and no separate app subscription. Coordinators use Sign in on website; guests use the Party ID and invite code from their personal RSVP link. [Apple App Store](https://apps.apple.com/us/app/wedding-rsvp-companion/id6797964225) and [Google Play](https://play.google.com/store/apps/details?id=pro.weddingrsvp.companion). With Pro, guests can upload photos they took during the event.
 
 Security: Built with WordPress best practices for data sanitization and escaping. Report vulnerabilities: https://weddingrsvp.pro/security/
 
@@ -93,7 +93,7 @@ Stripe Cash Fund: Suggested cash tiers with optional Contribute buttons via the 
 
 Gift CSV Import: Record gifts bought elsewhere onto guest rows (with a dry-run preview).
 
-Guest Photo Gallery: Guests signed in with a Party ID in Wedding RSVP Companion can take or choose photos and upload them to your wedding (or other event) albums on your WordPress site. Moderators approve photos under **Wedding RSVP → Photo Gallery**; approved images can appear on the frontend with `[wpr_pro_guest_gallery]`.
+Guest Photo Gallery: Guests signed in to Wedding RSVP Companion with their Party ID and invite code can take or choose photos and upload them to your wedding (or other event) albums on your WordPress site. Moderators approve photos under **Wedding RSVP → Photo Gallery**; approved images can appear on the frontend with `[wpr_pro_guest_gallery]`.
 
 Wedding Guest Bingo: Included with the purchase of Wedding Party RSVP Pro. Print one QR code per household from **Wedding RSVP → Guest Bingo**. Guests open a 5×5 card on their phone and tick off other guests. First names only.
 
@@ -134,7 +134,7 @@ Yes! While tailored for weddings, it works for any event requiring basic RSVP tr
 Go to Settings and scroll to the bottom danger zone. Click **Erase all data & reset plugin** (exports first if you need a backup).
 
 = Do I need Wedding Party RSVP Pro to use the companion apps? =
-No. **Wedding RSVP Companion** for iOS and Android works with this free plugin. Open **Wedding RSVP → Mobile App** for your site URL, connect link, hub join link, or **Connect to Wedding RSVP App Network** (short join code; hub labels the listing Free). Coordinators sign in on the website; guests use a Party ID. [Apple App Store](https://apps.apple.com/us/app/wedding-rsvp-companion/id6797964225) and [Google Play](https://play.google.com/store/apps/details?id=pro.weddingrsvp.companion). **Pro** is optional and adds event photo uploads from the app, reminders, push alerts, seating, and AI.
+No. **Wedding RSVP Companion** for iOS and Android works with this free plugin. Open **Wedding RSVP → Mobile App** for your site URL, connect link, hub join link, or **Connect to Wedding RSVP App Network** (short join code; hub labels the listing Free). Coordinators sign in on the website; guests use the Party ID and invite code from their personal RSVP link. [Apple App Store](https://apps.apple.com/us/app/wedding-rsvp-companion/id6797964225) and [Google Play](https://play.google.com/store/apps/details?id=pro.weddingrsvp.companion). **Pro** is optional and adds event photo uploads from the app, reminders, push alerts, seating, and AI.
 
 = Is there a Pro version? =
 Yes. [Wedding Party RSVP Pro](https://landtechwebdesigns.com/wedding-party-rsvp-wordpress-plugin/) adds child guests, full menu courses (appetizers, hors d'oeuvres, desserts), customizable menu labels, seating notes, batch email and SMS, deeper styling, guest photo galleries via Wedding RSVP Companion, Wedding Guest Bingo (a phone QR card included with the Pro purchase), a registry setup wizard, an on-site wish list guests can reserve, Stripe cash fund tiers, and gift CSV import. The free plugin covers unlimited guests, adult entrées, dietary options, CSV import/export, guest hub summaries, gift registry links (with optional Amazon Associates / Skimlinks), and the public RSVP form. Open **Wedding RSVP → Help** in wp-admin for free guides plus plain-English Pro gift feature notes.
@@ -170,7 +170,7 @@ In wp-admin, use **Tools → Export Personal Data** and **Tools → Erase Person
 Yes. In **Settings → Logistics**, set event title, start time, and optional venue; when enabled, guests who complete RSVP can download an **.ics** file (“Add to calendar”).
 
 = How do I add gift registry links to the RSVP page? =
-In **Wedding RSVP → Settings** (free) use **Frontend Display**; with **Pro**, use **Settings → Frontend text**. Enter an optional heading and one or more link labels with full **https** URLs (for example Amazon or Zola). Guests see them after signing in with their Party ID. For a step-by-step walkthrough (and notes on Pro tools), open **Wedding RSVP → Help**.
+In **Wedding RSVP → Settings** (free) use **Frontend Display**; with **Pro**, use **Settings → Frontend text**. Enter an optional heading and one or more link labels with full **https** URLs (for example Amazon or Zola). Guests see them after opening their household with the personal RSVP link. For a step-by-step walkthrough (and notes on Pro tools), open **Wedding RSVP → Help**.
 
 = Does Pro help me set up Amazon, Target, Walmart, and other registries? =
 Yes — that is a **Pro** feature. Wedding Party RSVP Pro’s **Registry setup wizard** (on **Wedding RSVP → Registry hub**) walks you through picking stores, opening each store’s registry-creation page, pasting the share links back, and adding them to your RSVP page. The free plugin still lets you paste those links by hand under Settings. Read the wizard guide under **Wedding RSVP → Help** (marked Available in Pro), or the full manual under **Wedding RSVP → Documentation** when Pro is licensed.
@@ -188,7 +188,7 @@ Yes, as an optional opt-in (off by default). Under the gift registry settings, c
 In **Wedding RSVP → Paste Guest List** (admin menu), paste names, emails, or phone lines, preview rows, then import. Imports are capped per request and require an administrator; see the on-screen notice after import.
 
 = What is the Party ID preview on the RSVP page? =
-When your site supports the Interactivity API, guests may see a short hint after typing a Party ID. The browser calls the read-only REST route `wgrsvp/v1/party-preview`, which returns only whether the party exists, a guest count, and up to three first-name tokens (not full PII). Requests are rate-limited per IP to reduce brute-force guessing; adjust with the `wgrsvp_party_preview_rate_limit_max` filter if needed.
+When your site supports the Interactivity API, guests may see a short confirmation after the Party ID and invite code both match. The browser calls the read-only REST route `wgrsvp/v1/party-preview`. Without a valid invite code the route does not confirm whether a Party ID exists. With a valid code it returns a guest count and no first names or other household details. Requests are rate-limited per IP; adjust with the `wgrsvp_party_preview_rate_limit_max` filter if needed.
 
 = How do I use the DataViews guest table on the Wedding Dashboard? =
 When the admin bundle is built (`npm run build` in the plugin directory), **Wedding RSVP → Wedding Dashboard** opens the **DataViews** read-only table by default. Use **Classic table** / **DataViews table** on the dashboard toolbar to switch views; your choice is saved per user. The classic list remains below for bulk actions and editing. Override once with `?wgrsvp_dataview=1` or `?wgrsvp_dataview=0`.
@@ -197,7 +197,7 @@ When the admin bundle is built (`npm run build` in the plugin directory), **Wedd
 
 This plugin does not call third-party APIs for core RSVP storage. Optional behaviors:
 
-* **Party ID preview (public REST)** — The `wgrsvp/v1/party-preview` endpoint is served by your own WordPress site. It is rate-limited per visitor IP (default 40 requests per minute; filter `wgrsvp_party_preview_rate_limit_max`). No off-site service is contacted for this feature.
+* **Party ID preview (public REST)** — The `wgrsvp/v1/party-preview` endpoint is served by your own WordPress site. It requires a valid invite code before it confirms a guest count, and it never returns first names. It is rate-limited per visitor IP (default 40 requests per minute; filter `wgrsvp_party_preview_rate_limit_max`). No off-site service is contacted for this feature.
 
 * **InstaWP (optional Pro preview)** — The readme **Try It Live** section and wp-admin may link to **InstaWP** (`app.instawp.io`) so administrators or visitors can open a **temporary** WordPress site preloaded with **Wedding Party RSVP Pro** to evaluate premium features. The user’s browser navigates to InstaWP; provisioning, session length, and data handling are governed by InstaWP, not by this plugin’s server-side code. See [InstaWP Terms of Service](https://instawp.com/terms/) and [InstaWP Privacy Policy](https://instawp.com/privacy-policy/).
 
@@ -231,6 +231,9 @@ This plugin bundles **FPDF** (version 1.86, © Olivier Plathey) under `includes/
 
 == Upgrade Notice ==
 
+= 8.5.22 =
+Help, setup, and guest-facing copy now describe personal invitation links (Party ID plus invite code). Hub registration also requires a one-time site challenge.
+
 = 8.5.21 =
 Fix: Paste Guest List Preview button loads again (script enqueue used the wrong admin page hook).
 
@@ -253,6 +256,12 @@ Documentation: credits security researcher kta1kri for the responsible disclosur
 Security release: household RSVP data and companion guest sessions now require the personal invite code from invitation links. Update promptly. Share full personal RSVP links with guests, not Party ID alone.
 
 == Changelog ==
+= 8.5.22 =
+
+* **Docs:** In-admin Help, setup wizard, Playground demo, privacy text, and guest-facing copy now describe personal invitation links (Party ID plus invite code). A Party ID alone cannot open household details.
+* **Docs:** Party preview help matches the invite-code gate. Without a valid invite code the preview does not confirm a Party ID; with a valid code it returns a guest count and no first names.
+* **Security:** Hub wedding registration mints a one-time challenge, and the hub verifies that challenge on the wedding site before listing.
+
 = 8.5.21 =
 
 * **Fix:** Paste Guest List Preview button works again. The preview script now enqueues on the correct admin page hook (`wedding-rsvp_page_…` / `page=wedding-rsvp-paste-guests`), so `wgrsvpPasteImport` is available.
