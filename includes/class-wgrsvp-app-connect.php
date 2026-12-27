@@ -362,10 +362,45 @@ class WGRSVP_App_Connect {
 			return 'wprsvp://auth';
 		}
 		if ( preg_match( '#^exps?://[A-Za-z0-9._~:-]+(?:/[A-Za-z0-9._~:-]+)*/--/auth/?$#', $url ) ) {
-			return rtrim( $url, '/' );
+			$clean = rtrim( $url, '/' );
+			return self::expo_return_host_allowed( $clean ) ? $clean : '';
 		}
 
 		return '';
+	}
+
+	/**
+	 * Expo return hosts must be loopback, private LAN, or an allowlisted dev host.
+	 *
+	 * @param string $url Sanitized Expo return URL.
+	 * @return bool
+	 */
+	public static function expo_return_host_allowed( $url ) {
+		$parts = wp_parse_url( (string) $url );
+		$host  = isset( $parts['host'] ) ? strtolower( (string) $parts['host'] ) : '';
+		if ( '' === $host ) {
+			return false;
+		}
+
+		$allowed = apply_filters( 'wgrsvp_app_connect_allowed_expo_hosts', array() );
+		$allowed = array_map( 'strtolower', array_map( 'strval', (array) $allowed ) );
+		if ( in_array( $host, $allowed, true ) ) {
+			return true;
+		}
+
+		if ( in_array( $host, array( 'localhost', '127.0.0.1', '::1' ), true ) ) {
+			return true;
+		}
+
+		if ( strlen( $host ) > 6 && '.local' === substr( $host, -6 ) ) {
+			return true;
+		}
+
+		if ( filter_var( $host, FILTER_VALIDATE_IP ) ) {
+			return false === filter_var( $host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE );
+		}
+
+		return false;
 	}
 
 	/**
