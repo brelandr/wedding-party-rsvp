@@ -125,6 +125,9 @@ if ( ! class_exists( 'WGRSVP_Frontend_Nonce_Refresh' ) ) {
 				$party_id = sanitize_text_field( wp_unslash( (string) $_REQUEST['party_id'] ) );
 			}
 			// phpcs:enable WordPress.Security.NonceVerification.Recommended
+			if ( '' !== $party_id && ( ! class_exists( 'WGRSVP_Magic_Link' ) || ! WGRSVP_Magic_Link::request_authorizes_party( $party_id ) ) ) {
+				$party_id = '';
+			}
 
 			$nonces = self::build_frontend_nonces( $party_id );
 

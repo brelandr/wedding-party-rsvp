@@ -126,7 +126,7 @@ class WGRSVP_Placecard_Export {
 		header( 'Content-Disposition: attachment; filename="wedding-place-cards-' . gmdate( 'Y-m-d' ) . '.csv"' );
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
 		$f = fopen( 'php://output', 'w' );
-		fputcsv(
+		wgrsvp_fputcsv(
 			$f,
 			array(
 				__( 'Name', 'wedding-party-rsvp' ),
@@ -140,7 +140,7 @@ class WGRSVP_Placecard_Export {
 		);
 		foreach ( $rows as $r ) {
 			$meal = self::meal_for_row( $r );
-			fputcsv(
+			wgrsvp_fputcsv(
 				$f,
 				array(
 					isset( $r['guest_name'] ) ? (string) $r['guest_name'] : '',
@@ -171,7 +171,7 @@ class WGRSVP_Placecard_Export {
 		header( 'Content-Disposition: attachment; filename="wedding-catering-by-table-' . gmdate( 'Y-m-d' ) . '.csv"' );
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
 		$f = fopen( 'php://output', 'w' );
-		fputcsv(
+		wgrsvp_fputcsv(
 			$f,
 			array(
 				__( 'Table', 'wedding-party-rsvp' ),
@@ -184,7 +184,7 @@ class WGRSVP_Placecard_Export {
 			)
 		);
 		foreach ( $rows as $r ) {
-			fputcsv(
+			wgrsvp_fputcsv(
 				$f,
 				array(
 					self::table_label( $r ),

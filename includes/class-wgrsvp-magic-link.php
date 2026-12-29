@@ -9,6 +9,10 @@
  * with household PII and before companion guest/session issues a Bearer token.
  * Bare ?party_id= alone only shows the empty sign-in prompt.
  *
+ * As of 8.5.24, newly issued tokens embed an expiry (`{unix}.{hmac}`). Tokens
+ * already sent (20-character party-only HMAC) stay valid for 60 days after
+ * this version first runs, then stop working.
+ *
  * @package Wedding_Party_RSVP
  */
 
@@ -27,13 +31,105 @@ if ( ! class_exists( 'WGRSVP_Magic_Link' ) ) {
 
 		const TOKEN_LENGTH = 20;
 
+		const LEGACY_GRACE_OPTION = 'wgrsvp_magic_link_legacy_grace_until';
+
 		/**
-		 * Deterministic token for a party (empty string when party ID is blank).
+		 * Seconds a newly issued token stays valid when no event date is set.
+		 *
+		 * @return int
+		 */
+		public static function token_ttl() {
+			/**
+			 * Lifetime of a newly minted RSVP invite token when the wedding date is empty.
+			 *
+			 * @since 8.5.24
+			 * @param int $ttl Seconds; minimum 60 days.
+			 */
+			$ttl = (int) apply_filters( 'wgrsvp_magic_link_ttl', 180 * DAY_IN_SECONDS );
+			return max( 60 * DAY_IN_SECONDS, $ttl );
+		}
+
+		/**
+		 * Unix timestamp after which pre-8.5.24 tokens (no expiry) are rejected.
+		 *
+		 * Set once on first 8.5.24+ request so already-sent invitations keep
+		 * working for 60 days.
+		 *
+		 * @return int
+		 */
+		public static function legacy_grace_until() {
+			$until = (int) get_option( self::LEGACY_GRACE_OPTION, 0 );
+			if ( $until <= 0 ) {
+				$until = time() + ( 60 * DAY_IN_SECONDS );
+				add_option( self::LEGACY_GRACE_OPTION, $until, '', 'no' );
+			}
+
+			/**
+			 * Filter the cut-off for accepting pre-8.5.24 invite tokens.
+			 *
+			 * @since 8.5.24
+			 * @param int $until Unix timestamp.
+			 */
+			return (int) apply_filters( 'wgrsvp_magic_link_legacy_grace_until', $until );
+		}
+
+		/**
+		 * Expiry unix timestamp for a newly minted token.
+		 *
+		 * Uses the wedding end (or start) plus 14 days when that date is set,
+		 * never sooner than 60 days from now, and never later than 400 days.
+		 *
+		 * @return int
+		 */
+		public static function mint_expiry() {
+			$now     = time();
+			$floor   = $now + ( 60 * DAY_IN_SECONDS );
+			$ceiling = $now + ( 400 * DAY_IN_SECONDS );
+			$exp     = 0;
+
+			$settings = get_option( 'wgrsvp_general_settings', array() );
+			if ( is_array( $settings ) ) {
+				$raw = '';
+				if ( ! empty( $settings['event_end'] ) ) {
+					$raw = trim( (string) $settings['event_end'] );
+				} elseif ( ! empty( $settings['event_start'] ) ) {
+					$raw = trim( (string) $settings['event_start'] );
+				}
+				if ( '' !== $raw ) {
+					$event_ts = strtotime( $raw );
+					if ( false !== $event_ts && $event_ts > 0 ) {
+						$exp = $event_ts + ( 14 * DAY_IN_SECONDS );
+					}
+				}
+			}
+
+			if ( $exp <= 0 ) {
+				$exp = (int) strtotime( gmdate( 'Y-m-d', $now + self::token_ttl() ) . ' 23:59:59 UTC' );
+			}
+
+			if ( $exp < $floor ) {
+				$exp = $floor;
+			}
+			if ( $exp > $ceiling ) {
+				$exp = $ceiling;
+			}
+
+			/**
+			 * Filter the expiry unix timestamp baked into a newly minted invite token.
+			 *
+			 * @since 8.5.24
+			 * @param int $exp Unix timestamp.
+			 */
+			return (int) apply_filters( 'wgrsvp_magic_link_expiry', $exp );
+		}
+
+		/**
+		 * Pre-8.5.24 HMAC (party ID only) — accepted only during the legacy grace window.
 		 *
 		 * @param string $party_id Party ID.
 		 * @return string
 		 */
-		public static function token_for_party( $party_id ) {
+		public static function legacy_token_for_party( $party_id ) {
 			$party_id = trim( (string) $party_id );
 			if ( '' === $party_id ) {
 				return '';
@@ -42,15 +138,61 @@ if ( ! class_exists( 'WGRSVP_Magic_Link' ) ) {
 		}
 
 		/**
+		 * Deterministic-enough token for a party (empty string when party ID is blank).
+		 *
+		 * New tokens embed expiry so a leaked link cannot be reused forever.
+		 *
+		 * @param string   $party_id Party ID.
+		 * @param int|null $exp      Unix expiry; null mints from the wedding date / TTL.
+		 * @return string
+		 */
+		public static function token_for_party( $party_id, $exp = null ) {
+			$party_id = trim( (string) $party_id );
+			if ( '' === $party_id ) {
+				return '';
+			}
+			$exp = ( null === $exp ) ? self::mint_expiry() : absint( $exp );
+			if ( $exp <= 0 ) {
+				return '';
+			}
+			$hmac = substr( hash_hmac( 'sha256', 'rsvp-link|v2|' . $party_id . '|' . $exp, wp_salt( 'auth' ) ), 0, self::TOKEN_LENGTH );
+			return (string) $exp . '.' . $hmac;
+		}
+
+		/**
 		 * Constant-time token check.
+		 *
+		 * Accepts unexpired v2 tokens and, during the 60-day grace window,
+		 * already-sent party-only tokens.
 		 *
 		 * @param string $party_id Party ID.
 		 * @param string $token    Candidate token.
 		 * @return bool
 		 */
 		public static function verify( $party_id, $token ) {
-			$expected = self::token_for_party( $party_id );
-			return ( '' !== $expected && is_string( $token ) && '' !== $token && hash_equals( $expected, $token ) );
+			$party_id = trim( (string) $party_id );
+			$token    = is_string( $token ) ? trim( $token ) : '';
+			if ( '' === $party_id || '' === $token ) {
+				return false;
+			}
+
+			if ( preg_match( '/^(\d{9,11})\.([a-f0-9]{20})$/', $token, $matches ) ) {
+				$exp = absint( $matches[1] );
+				if ( $exp < time() ) {
+					return false;
+				}
+				$expected = self::token_for_party( $party_id, $exp );
+				return ( '' !== $expected && hash_equals( $expected, $token ) );
+			}
+
+			if ( time() > self::legacy_grace_until() ) {
+				return false;
+			}
+			if ( strlen( $token ) !== self::TOKEN_LENGTH ) {
+				return false;
+			}
+			$legacy = self::legacy_token_for_party( $party_id );
+			return ( '' !== $legacy && hash_equals( $legacy, $token ) );
 		}
 
 		/**

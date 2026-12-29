@@ -1,6 +1,16 @@
 === Wedding RSVP – Changelog (earlier releases) ===
 
-The two most recent releases are in readme.txt.
+The current release is in readme.txt.
+
+= 8.5.23 =
+
+* **Security:** Companion app sign-in (`/app/connect/`) now returns only to the official `wprsvp://auth` link, or to an Expo development link whose host is `localhost`, a `.local` name, or a private network address. A crafted Expo link pointing at an outside host is refused, so the one-time sign-in code cannot be sent off-site. Developers can allow another Expo host with the `wgrsvp_app_connect_allowed_expo_hosts` filter.
+
+= 8.5.22 =
+
+* **Docs:** In-admin Help, setup wizard, Playground demo, privacy text, and guest-facing copy now describe personal invitation links (Party ID plus invite code). A Party ID alone cannot open household details.
+* **Docs:** Party preview help matches the invite-code gate. Without a valid invite code the preview does not confirm a Party ID; with a valid code it returns a guest count and no first names.
+* **Security:** Hub wedding registration mints a one-time challenge, and the hub verifies that challenge on the wedding site before listing.
 
 = 8.5.21 =
 

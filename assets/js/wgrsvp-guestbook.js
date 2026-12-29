@@ -155,6 +155,19 @@
 			status.hidden = false;
 			status.textContent = (wgrsvpGuestbook.i18n && wgrsvpGuestbook.i18n.working) || 'Sending…';
 		}
+		try {
+			var params = new URL(window.location.href).searchParams;
+			var partyField = form.querySelector('[name="party_id"]');
+			var tokenField = form.querySelector('[name="wgrsvp_t"]');
+			if (partyField && params.get('party_id')) {
+				partyField.value = params.get('party_id');
+			}
+			if (tokenField && params.get('wgrsvp_t')) {
+				tokenField.value = params.get('wgrsvp_t');
+			}
+		} catch (e) {
+			// Ignore malformed location.
+		}
 		var data = new FormData(form);
 		data.append('action', 'wgrsvp_guestbook_submit');
 		data.append('nonce', wgrsvpGuestbook.nonce || '');

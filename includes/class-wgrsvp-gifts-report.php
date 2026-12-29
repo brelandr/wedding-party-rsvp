@@ -483,7 +483,7 @@ if ( ! class_exists( 'WGRSVP_Gifts_Report' ) ) {
 			header( 'Content-Disposition: attachment; filename="wedding-rsvp-gifts-thankyou.csv"' );
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
 			$f = fopen( 'php://output', 'w' );
-			fputcsv(
+			wgrsvp_fputcsv(
 				$f,
 				array(
 					__( 'Party ID', 'wedding-party-rsvp' ),
@@ -502,7 +502,7 @@ if ( ! class_exists( 'WGRSVP_Gifts_Report' ) ) {
 				$ty = isset( $r->thankyou_card_sent_on ) && is_string( $r->thankyou_card_sent_on ) && '' !== trim( $r->thankyou_card_sent_on )
 					? preg_match( '/^(\d{4}-\d{2}-\d{2})/', $r->thankyou_card_sent_on, $m ) ? $m[1] : trim( $r->thankyou_card_sent_on )
 					: '';
-				fputcsv(
+				wgrsvp_fputcsv(
 					$f,
 					array(
 						isset( $r->party_id ) ? (string) $r->party_id : '',

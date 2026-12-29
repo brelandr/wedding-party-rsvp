@@ -155,12 +155,12 @@ final class WGRSVP_Planner_Export {
 		if ( false === $out ) {
 			exit;
 		}
-		fputcsv( $out, array( 'id', 'party_id', 'guest_name', 'email', 'rsvp_status', 'menu_choice', 'dietary_restrictions', 'allergies' ) );
+		wgrsvp_fputcsv( $out, array( 'id', 'party_id', 'guest_name', 'email', 'rsvp_status', 'menu_choice', 'dietary_restrictions', 'allergies' ) );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT id, party_id, guest_name, email, rsvp_status, menu_choice, dietary_restrictions, allergies FROM %i ORDER BY id ASC LIMIT 5000', $table ), ARRAY_A );
 		if ( is_array( $rows ) ) {
 			foreach ( $rows as $row ) {
-				fputcsv(
+				wgrsvp_fputcsv(
 					$out,
 					array(
 						(string) ( $row['id'] ?? '' ),
@@ -185,7 +185,7 @@ final class WGRSVP_Planner_Export {
 		if ( false === $out ) {
 			exit;
 		}
-		fputcsv( $out, array( 'menu_choice', 'count' ) );
+		wgrsvp_fputcsv( $out, array( 'menu_choice', 'count' ) );
 		$agg = array();
 		if ( isset( $GLOBALS['wgrsvp_wedding_rsvp_instance'] ) && is_object( $GLOBALS['wgrsvp_wedding_rsvp_instance'] ) ) {
 			$inst = $GLOBALS['wgrsvp_wedding_rsvp_instance'];
@@ -198,7 +198,7 @@ final class WGRSVP_Planner_Export {
 				if ( ! is_object( $row ) ) {
 					continue;
 				}
-				fputcsv(
+				wgrsvp_fputcsv(
 					$out,
 					array(
 						(string) ( $row->menu_choice ?? '' ),
@@ -219,7 +219,7 @@ final class WGRSVP_Planner_Export {
 		if ( false === $out ) {
 			exit;
 		}
-		fputcsv( $out, array( 'guest_name', 'dietary_restrictions', 'allergies', 'rsvp_status' ) );
+		wgrsvp_fputcsv( $out, array( 'guest_name', 'dietary_restrictions', 'allergies', 'rsvp_status' ) );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
@@ -233,7 +233,7 @@ final class WGRSVP_Planner_Export {
 		);
 		if ( is_array( $rows ) ) {
 			foreach ( $rows as $row ) {
-				fputcsv(
+				wgrsvp_fputcsv(
 					$out,
 					array(
 						(string) ( $row['guest_name'] ?? '' ),

@@ -135,9 +135,9 @@ if ( ! class_exists( 'WGRSVP_Song_Requests' ) ) {
 			if ( false === $out ) {
 				wp_die( esc_html__( 'Could not open export stream.', 'wedding-party-rsvp' ) );
 			}
-			fputcsv( $out, array( 'Party ID', 'Guest name', 'RSVP status', 'Song request' ) );
+			wgrsvp_fputcsv( $out, array( 'Party ID', 'Guest name', 'RSVP status', 'Song request' ) );
 			foreach ( $rows as $r ) {
-				fputcsv(
+				wgrsvp_fputcsv(
 					$out,
 					array(
 						isset( $r->party_id ) ? (string) $r->party_id : '',

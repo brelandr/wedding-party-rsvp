@@ -4,7 +4,7 @@ Tags: wedding, rsvp, guest list, wedding rsvp, meal choices
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 8.5.23
+Stable tag: 8.5.24
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -231,6 +231,9 @@ This plugin bundles **FPDF** (version 1.86, © Olivier Plathey) under `includes/
 
 == Upgrade Notice ==
 
+= 8.5.24 =
+Security release: guestbook posts and RSVP nonce refresh now require the personal invite link. CSV exports neutralize spreadsheet formulas. Companion sign-in no longer issues a code from a GET auto request. New invite links expire; already-sent links keep working for 60 days. Update promptly.
+
 = 8.5.23 =
 Security release: companion app sign-in now returns only to the official app or an Expo address on your own computer or local network, so a crafted link cannot send the one-time sign-in code to an outside host. Update promptly.
 
@@ -259,14 +262,11 @@ Documentation: credits security researcher kta1kri for the responsible disclosur
 Security release: household RSVP data and companion guest sessions now require the personal invite code from invitation links. Update promptly. Share full personal RSVP links with guests, not Party ID alone.
 
 == Changelog ==
-= 8.5.23 =
+= 8.5.24 =
 
-* **Security:** Companion app sign-in (`/app/connect/`) now returns only to the official `wprsvp://auth` link, or to an Expo development link whose host is `localhost`, a `.local` name, or a private network address. A crafted Expo link pointing at an outside host is refused, so the one-time sign-in code cannot be sent off-site. Developers can allow another Expo host with the `wgrsvp_app_connect_allowed_expo_hosts` filter.
-
-= 8.5.22 =
-
-* **Docs:** In-admin Help, setup wizard, Playground demo, privacy text, and guest-facing copy now describe personal invitation links (Party ID plus invite code). A Party ID alone cannot open household details.
-* **Docs:** Party preview help matches the invite-code gate. Without a valid invite code the preview does not confirm a Party ID; with a valid code it returns a guest count and no first names.
-* **Security:** Hub wedding registration mints a one-time challenge, and the hub verifies that challenge on the wedding site before listing.
+* **Security:** Guestbook auto-approve and the public RSVP nonce refresh now require the personal invite token. A Party ID alone is not enough.
+* **Security:** Companion app sign-in no longer issues a one-time code from a GET `auto` request. Codes are issued only after a signed-in POST.
+* **Security:** Guest-list, song, gift, planner, place-card, and vendor CSV exports prefix formula-leading cells so spreadsheet apps treat them as text.
+* **Security:** Newly issued personal invite links include an expiry. Already-sent invite codes keep working for 60 days after this update, then stop.
 
 Earlier releases are listed in `changelog.txt`.

@@ -677,13 +677,6 @@ class WGRSVP_App_Connect {
 			} else {
 				$issued = $result;
 			}
-		} elseif ( self::request_wants_auto_issue() ) {
-			$result = self::issue_auth_code_for_user( get_current_user_id(), self::request_return_url() );
-			if ( is_wp_error( $result ) ) {
-				$error = $result->get_error_message();
-			} else {
-				$issued = $result;
-			}
 		}
 
 		self::render_connect_html( $error, $issued, self::request_return_url() );

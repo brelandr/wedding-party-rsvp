@@ -88,6 +88,14 @@
 		if ( partyId ) {
 			url.searchParams.set( 'party_id', partyId );
 		}
+		try {
+			var token = new URL( window.location.href ).searchParams.get( 'wgrsvp_t' );
+			if ( typeof token === 'string' && token ) {
+				url.searchParams.set( 'wgrsvp_t', token );
+			}
+		} catch ( e ) {
+			// Ignore malformed location.
+		}
 
 		return fetch( url.toString(), {
 			method: 'GET',

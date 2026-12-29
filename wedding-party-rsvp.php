@@ -6,7 +6,7 @@
  *
  * Plugin Name: Wedding RSVP – Wedding Guest List, Meal Choices & RSVP Tracker
  * Description: Simple and secure RSVP system. Manage guest lists and adult meal choices.
- * Version: 8.5.23
+ * Version: 8.5.24
  * Author: Land Tech Web Designs, Corp
  * Author URI: https://landtechwebdesigns.com
  * Plugin URI: https://landtechwebdesigns.com/wedding-party-rsvp-wordpress-plugin/
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! defined( 'WGRSVP_VERSION' ) ) {
-	define( 'WGRSVP_VERSION', '8.5.23' );
+	define( 'WGRSVP_VERSION', '8.5.24' );
 }
 if ( ! defined( 'WGRSVP_PLUGIN_FILE' ) ) {
 	define( 'WGRSVP_PLUGIN_FILE', __FILE__ );
@@ -32,6 +32,7 @@ if ( ! defined( 'WGRSVP_PLUGIN_DIR' ) ) {
 	define( 'WGRSVP_PLUGIN_DIR', plugin_dir_path( WGRSVP_PLUGIN_FILE ) );
 }
 
+require_once WGRSVP_PLUGIN_DIR . 'includes/wgrsvp-csv-safe.php';
 require_once WGRSVP_PLUGIN_DIR . 'includes/wgrsvp-admin-modules.php';
 require_once WGRSVP_PLUGIN_DIR . 'includes/class-wgrsvp-gift-registries.php';
 require_once WGRSVP_PLUGIN_DIR . 'includes/class-wgrsvp-wp70-compat.php';
@@ -5893,7 +5894,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 			header( 'Content-Disposition: attachment; filename="wedding-rsvp-export.csv"' );
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
 			$f = fopen( 'php://output', 'w' );
-			fputcsv(
+			wgrsvp_fputcsv(
 				$f,
 				array(
 					__( 'Party ID', 'wedding-party-rsvp' ),
@@ -5922,7 +5923,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 				$party_id = isset( $r['party_id'] ) ? (string) $r['party_id'] : '';
 				$invite   = $this->wgrsvp_invite_code_for_party( $party_id );
 				$rsvp_url = $this->get_public_party_rsvp_url( $party_id );
-				fputcsv(
+				wgrsvp_fputcsv(
 					$f,
 					array(
 						$party_id,
@@ -5974,7 +5975,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
 			$f = fopen( 'php://output', 'w' );
 			fprintf( $f, chr( 0xEF ) . chr( 0xBB ) . chr( 0xBF ) );
-			fputcsv(
+			wgrsvp_fputcsv(
 				$f,
 				array(
 					__( 'Party ID', 'wedding-party-rsvp' ),
@@ -5988,7 +5989,7 @@ if ( ! class_exists( 'WGRSVP_Wedding_RSVP' ) ) :
 			);
 			foreach ( $guests as $r ) {
 				$party_id = isset( $r['party_id'] ) ? (string) $r['party_id'] : '';
-				fputcsv(
+				wgrsvp_fputcsv(
 					$f,
 					array(
 						$party_id,

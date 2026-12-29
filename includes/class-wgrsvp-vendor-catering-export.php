@@ -132,7 +132,7 @@ if ( ! class_exists( 'WGRSVP_Vendor_Catering_Export' ) ) {
 			header( 'Content-Disposition: attachment; filename="wedding-caterer-summary-' . gmdate( 'Y-m-d' ) . '.csv"' );
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
 			$f = fopen( 'php://output', 'w' );
-			fputcsv(
+			wgrsvp_fputcsv(
 				$f,
 				array(
 					__( 'Table', 'wedding-party-rsvp' ),
@@ -148,7 +148,7 @@ if ( ! class_exists( 'WGRSVP_Vendor_Catering_Export' ) ) {
 				foreach ( $bucket['meals'] as $lab => $n ) {
 					$breakdown[] = (int) $n . '× ' . $lab;
 				}
-				fputcsv(
+				wgrsvp_fputcsv(
 					$f,
 					array(
 						$tbl,

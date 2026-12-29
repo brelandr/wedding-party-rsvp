@@ -211,6 +211,7 @@ class WGRSVP_Guestbook {
 		echo '<p class="wgrsvp-guestbook__honeypot" aria-hidden="true" style="position:absolute;left:-9999px;height:0;overflow:hidden;">';
 		echo '<label>' . esc_html__( 'Leave blank', 'wedding-party-rsvp' ) . '<input type="text" name="wgrsvp_gb_honey" value="" tabindex="-1" autocomplete="off" /></label></p>';
 		echo '<input type="hidden" name="party_id" value="" />';
+		echo '<input type="hidden" name="wgrsvp_t" value="" />';
 		if ( class_exists( 'WGRSVP_Guestbook_Captcha', false ) ) {
 			echo WGRSVP_Guestbook_Captcha::widget_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup from helper.
 		}
